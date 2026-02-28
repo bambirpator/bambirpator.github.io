@@ -5,9 +5,57 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>75 Minute Timer</title>
   <style>
-    body { font-family: sans-serif; text-align: center; padding: 50px; }
-    #timer { font-size: 2em; margin-top: 20px; }
-    button { padding: 10px 20px; font-size: 1em; }
+    /* overall layout */
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      text-align: center;
+      padding: 50px;
+      background: #f4f7f9;
+      color: #333;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    h1 {
+      margin-bottom: 30px;
+      color: #2a5278;
+    }
+
+    /* timer display */
+    #timer {
+      font-size: 3em;
+      margin-top: 20px;
+      padding: 10px 20px;
+      border: 2px solid #2a5278;
+      border-radius: 8px;
+      background: #ffffff;
+      width: max-content;
+      min-width: 120px;
+    }
+
+    /* start button */
+    button {
+      padding: 12px 24px;
+      font-size: 1.1em;
+      background: #2a5278;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.3s ease, transform 0.1s ease;
+    }
+
+    button:hover {
+      background: #24456a;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
   </style>
 </head>
 <body>
