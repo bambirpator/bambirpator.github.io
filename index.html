@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>75 Minute Timer</title>
+  <style>
+    body { font-family: sans-serif; text-align: center; padding: 50px; }
+    #timer { font-size: 2em; margin-top: 20px; }
+    button { padding: 10px 20px; font-size: 1em; }
+  </style>
+</head>
+<body>
+  <h1>75 Minute Countdown</h1>
+  <button id="startBtn">Start 75-minute timer</button>
+  <div id="timer">75:00</div>
+
+  <script>
+    const startBtn = document.getElementById('startBtn');
+    const timerEl = document.getElementById('timer');
+    let intervalId;
+
+    function formatTime(minutes, seconds) {
+      return String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+    }
+
+    function startCountdown(duration) {
+      let remaining = duration;
+      timerEl.textContent = formatTime(Math.floor(remaining / 60), remaining % 60);
+
+      intervalId = setInterval(() => {
+        remaining--;
+        if (remaining < 0) {
+          clearInterval(intervalId);
+          timerEl.textContent = 'Time\'s up!';
+          return;
+        }
+        timerEl.textContent = formatTime(Math.floor(remaining / 60), remaining % 60);
+      }, 1000);
+    }
+
+    startBtn.addEventListener('click', () => {
+      if (intervalId) {
+        clearInterval(intervalId);
+      }
+      // 75 minutes -> 75 * 60 seconds
+      startCountdown(75 * 60);
+    });
+  </script>
+</body>
+</html>
