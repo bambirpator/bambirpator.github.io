@@ -297,7 +297,7 @@
     "correct": "C"
   },
   {
-    "problem_number": 3,
+    "problem_number": 6,
     "statement": "Six lines $y=x+2$, $y=3x+4$, $y=5x+6$, $y=7x+8$, $y=9x+10$, and $y=11x+12$ are drawn; into how many regions do these lines divide the plane?",
     "subject": "C",
     "choice1": "$13$",
@@ -308,8 +308,8 @@
     "correct": "B"
   },
   {
-    "problem_number": 4,
-    "statement": "A nine-digit number uses eight distinct nonzero digits from $1$ to $9$ with no repeats; if the digits include $1$, $7$, and $6$ among others, which nonzero digit is missing?",
+    "problem_number": 11,
+    "statement": "The $8$ digits of $17^6$ are $8$ of the $9$ digits from $1$ to $9$. What is the missing digit?",
     "subject": "N",
     "choice1": "$4$",
     "choice2": "$2$",
@@ -352,7 +352,7 @@
     "correct": "B"
   },
   {
-    "problem_number": 9,
+    "problem_number": 11,
     "statement": "What is the remainder when the integer $1\\,002\\,003\\,004\\,005\\,006\\,007\\,008\\,009$ is divided by $13$?",
     "subject": "N",
     "choice1": "$5$",
@@ -363,7 +363,7 @@
     "correct": "A"
   },
   {
-    "problem_number": 10,
+    "problem_number": 12,
     "statement": "What is the largest prime factor of $3^{12}+3^{9}+3^{5}+1$?",
     "subject": "N",
     "choice1": "$41$",
@@ -473,7 +473,7 @@
     "correct": "A"
   },
   {
-    "problem_number": 21,
+    "problem_number": 18,
     "statement": "Two points are chosen independently and uniformly at random from the interior of the X-pentomino. What is the probability that the segment joining them lies entirely within the pentomino?",
     "subject": "C",
     "choice1": "$\\tfrac{21}{25}$",
