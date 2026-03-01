@@ -211,6 +211,12 @@
   <!-- TIMER SECTION -->
   <div id="timerSection">
     <h1>AMC 10 Mock</h1>
+    <div style="margin-bottom:10px;">
+      <label for="targetInput" style="font-size:1em;">
+        Target score:&nbsp;
+        <input id="targetInput" type="number" min="0" step="0.1" placeholder="e.g. 120" style="font-size:1em;padding:4px 6px;" />
+      </label>
+    </div>
     <button id="startBtn">Start 75-minute timer</button>
     <div id="timer">75:00</div>
   </div>
@@ -569,20 +575,15 @@
       timerDisplay.textContent = timeStr;
     }
 
-    // prompt the user for a target score before starting
+    // target score input field value
     let targetScore = null;
-    function askTargetScore() {
-      if (targetScore === null) {
-        const input = prompt('Enter a target score (points) you want to beat or reach:');
-        const num = parseFloat(input);
-        if (!isNaN(num)) {
-          targetScore = num;
-        }
-      }
-    }
 
     startBtn.addEventListener('click', () => {
-      askTargetScore();
+      const inputEl = document.getElementById('targetInput');
+      const val = parseFloat(inputEl.value);
+      if (!isNaN(val)) {
+        targetScore = val;
+      }
       if (intervalId) {
         clearInterval(intervalId);
       }
@@ -647,16 +648,10 @@
     const submitBtn = document.createElement('button');
     submitBtn.id = 'submitBtn';
     submitBtn.textContent = 'Submit Answers';
+    // maintain width and centering but rely on main button styles for color/font
     submitBtn.style.display = 'block';
     submitBtn.style.width = '90%';
     submitBtn.style.margin = '24px auto';
-    submitBtn.style.padding = '18px';
-    submitBtn.style.fontSize = '20px';
-    submitBtn.style.background = '#007bff';
-    submitBtn.style.color = 'white';
-    submitBtn.style.border = 'none';
-    submitBtn.style.borderRadius = '8px';
-    submitBtn.style.cursor = 'pointer';
     document.getElementById('problemsSection').appendChild(submitBtn);
 
     // Answer key (1-based index)
