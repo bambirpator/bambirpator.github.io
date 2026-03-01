@@ -351,21 +351,72 @@
         const allProblems = await response.json();
         
         console.log('Loaded', allProblems.length, 'total problems');
-        
-        // Split into two sets: first 25 and remaining
-        const set1 = allProblems.slice(0, 25);
-        const set2 = allProblems.slice(25);
-        
-        console.log('Set 1 has', set1.length, 'problems');
-        console.log('Set 2 has', set2.length, 'problems');
-        
-        // Randomly select one set
-        const problems = Math.random() < 0.5 ? set1 : set2;
-        
-        console.log('Rendering', problems.length, 'problems');
-        
-        // Build answerKey from JSON
-        answerKey = problems.map(p => p.correct);
+
+        // Arrange problems so that for each slot n (1..25) we pick a random
+        // problem whose `problem_number === n` (if any exist). Any remaining
+        // empty slots are filled with random leftover problems.
+        const totalSlots = 25;
+
+        // Group problems by their numeric problem_number
+        const byNum = new Map();
+        for (const p of allProblems) {
+          const n = p && p.problem_number;
+          if (typeof n === 'number' && Number.isInteger(n) && n >= 1 && n <= totalSlots) {
+            if (!byNum.has(n)) byNum.set(n, []);
+            byNum.get(n).push(p);
+          }
+        }
+
+        // Helper: Fisher-Yates shuffle
+        function shuffleInPlace(arr) {
+          for (let i = arr.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [arr[i], arr[j]] = [arr[j], arr[i]];
+          }
+          return arr;
+        }
+
+        // Pick one random problem for each numbered slot when available
+        const arranged = new Array(totalSlots).fill(null);
+        const chosen = new Set();
+        for (let n = 1; n <= totalSlots; n++) {
+          const list = byNum.get(n) || [];
+          if (list.length > 0) {
+            const pick = list[Math.floor(Math.random() * list.length)];
+            arranged[n - 1] = pick;
+            chosen.add(pick);
+          }
+        }
+
+
+        // Remaining pool: all problems not yet chosen
+        const remaining = allProblems.filter(p => !chosen.has(p));
+        shuffleInPlace(remaining);
+
+        // Fill any empty slots with remaining problems
+        let remIdx = 0;
+        for (let i = 0; i < arranged.length; i++) {
+          if (arranged[i] === null) {
+            if (remIdx < remaining.length) {
+              arranged[i] = remaining[remIdx++];
+            } else {
+              // No remaining problems: insert a placeholder
+              arranged[i] = {
+                problem_number: i + 1,
+                statement: '<em>No problem available.</em>',
+                choice1: '', choice2: '', choice3: '', choice4: '', choice5: '',
+                correct: ''
+              };
+            }
+          }
+        }
+    
+
+        const problems = arranged;
+        console.log('Rendering', problems.length, 'problems (arranged by problem_number)');
+
+        // Build answerKey from arranged problems
+        answerKey = problems.map(p => p.correct || '');
         
         // Build a map from 'correct' value ('D', 'B', etc.) to index
         const choiceMap = { 'A': 0, 'B': 1, 'C': 2, 'D': 3, 'E': 4 };
