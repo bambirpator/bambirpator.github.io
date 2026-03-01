@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>75 Minute Timer - AMC 10A</title>
+  <title>AMC 10 Mock</title>
   <style>
     /* overall layout */
     body {
@@ -344,7 +344,14 @@
     async function loadProblems() {
       try {
         const response = await fetch('problems.json');
-        const problems = await response.json();
+        const allProblems = await response.json();
+        
+        // Split into two sets: first 25 and remaining
+        const set1 = allProblems.slice(0, 25);
+        const set2 = allProblems.slice(25);
+        
+        // Randomly select one set
+        const problems = Math.random() < 0.5 ? set1 : set2;
         
         // Build answerKey from JSON
         answerKey = problems.map(p => p.correct);
