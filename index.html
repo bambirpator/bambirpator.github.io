@@ -691,7 +691,7 @@
 
       resultsSection.appendChild(scoreBox);
 
-      // add a "Go Back" button that matches the submit button's look
+      // prepare a "Go Back" button (appended at the end of results)
       const goBackBtn = document.createElement('button');
       goBackBtn.id = 'goBackBtn';
       goBackBtn.textContent = 'Go Back';
@@ -699,15 +699,32 @@
       goBackBtn.style.display = 'block';
       goBackBtn.style.width = '90%';
       goBackBtn.style.margin = '12px auto';
-      resultsSection.appendChild(goBackBtn);
-
+      // click handler will reset progress and return to the main timer section
       goBackBtn.addEventListener('click', () => {
-        // remove results view, restore problems and re-enable interaction
+        // remove results view
         resultsSection.remove();
-        problemsSection.style.display = 'block';
+
+        // clear selected answers and UI selection
+        for (const k in selectedAnswers) delete selectedAnswers[k];
+        document.querySelectorAll('.answer-btn').forEach(b => {
+          b.disabled = false;
+          b.classList.remove('selected');
+        });
+
+        // reset submit button
         const submit = document.getElementById('submitBtn');
         if (submit) submit.disabled = false;
-        document.querySelectorAll('.answer-btn').forEach(b => b.disabled = false);
+
+        // reset timer
+        if (intervalId) { clearInterval(intervalId); intervalId = null; }
+        timeRemaining = 75 * 60;
+        updateTimerDisplay();
+
+        // show main timer section and hide problems
+        timerSection.style.display = 'flex';
+        problemsSection.classList.remove('show');
+        problemsSection.style.display = 'none';
+
         window.scrollTo({top: 0, behavior: 'smooth'});
       });
       // helper defined earlier? nothing
@@ -766,6 +783,9 @@
         qBox.appendChild(options);
         resultsSection.appendChild(qBox);
       });
+
+      // append the Go Back button at the bottom of the results
+      resultsSection.appendChild(goBackBtn);
 
       return {resultsSection, correct, blank, incorrect, score};
     }
