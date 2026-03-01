@@ -574,13 +574,25 @@
     }
     fixLabels();
 
+    // ensure each answer button's data-problem matches its problem's on-page index
+    function normalizeDataProblem() {
+      const allProblems = Array.from(document.querySelectorAll('#problemsSection .problem'));
+      allProblems.forEach((problemEl, idx) => {
+        const p = String(idx + 1);
+        problemEl.querySelectorAll('.answer-btn').forEach(btn => {
+          btn.dataset.problem = p;
+        });
+      });
+    }
+    normalizeDataProblem();
+
     // Answer button functionality
     const selectedAnswers = {};
 
     document.addEventListener('click', (e) => {
       const button = e.target.closest('.answer-btn');
       if (button) {
-        const problemNum = button.dataset.problem;
+        const problemNum = String(button.dataset.problem);
         const answer = button.dataset.answer;
 
         if (selectedAnswers[problemNum] === answer) {
