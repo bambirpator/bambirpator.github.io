@@ -308,7 +308,7 @@
     "correct": "B"
   },
   {
-    "problem_number": 11,
+    "problem_number": 4,
     "statement": "The $8$ digits of $17^6$ are $8$ of the $9$ digits from $1$ to $9$. What is the missing digit?",
     "subject": "N",
     "choice1": "$4$",
