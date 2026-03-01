@@ -618,15 +618,19 @@
     const answerKey = ['D','B','E','E','C','A','B','D','D','E','C','A','C','E','D','D','D','A','C','E','B','D','B','E','B'];
 
     function createResults() {
+      // gather problem elements in displayed order
+      const allProblems = Array.from(document.querySelectorAll('#problemsSection .problem'));
+
       // compute counts
       let correct = 0, blank = 0, incorrect = 0;
-      for (let i = 1; i <= answerKey.length; i++) {
-        const key = answerKey[i-1];
-        const sel = selectedAnswers[i] || null;
+      allProblems.forEach((problemEl, idx) => {
+        const problemNum = idx + 1;
+        const key = answerKey[idx];
+        const sel = selectedAnswers[problemNum] || selectedAnswers[String(problemNum)] || null;
         if (!sel) blank++;
         else if (sel === key) correct++;
         else incorrect++;
-      }
+      });
 
       const score = (6 * correct) + (1.5 * blank);
 
@@ -640,18 +644,15 @@
       scoreBox.textContent = 'Score: ' + (Number.isInteger(score) ? score : score.toFixed(1));
       resultsSection.appendChild(scoreBox);
 
-      // For each question, produce a static view
-      for (let i = 1; i <= answerKey.length; i++) {
-        const key = answerKey[i-1];
-        const sel = selectedAnswers[i] || null;
+      // For each problem element (preserve on-page order)
+      allProblems.forEach((problemEl, idx) => {
+        const i = idx + 1;
+        const key = answerKey[idx];
+        const sel = selectedAnswers[i] || selectedAnswers[String(i)] || null;
 
-        const problemEl = document.querySelector(`.problem:nth-of-type(${i})`);
-        // fallback: find by problem-number text
-        let qText = '';
-        if (problemEl) {
-          const qt = problemEl.querySelector('.problem-text');
-          qText = qt ? qt.innerHTML : '';
-        }
+        // question text
+        const qt = problemEl.querySelector('.problem-text');
+        const qText = qt ? qt.innerHTML : '';
 
         const qBox = document.createElement('div');
         qBox.className = 'result-question';
@@ -663,20 +664,12 @@
         const options = document.createElement('div');
         options.className = 'result-choices';
 
-        // find original options for this problem to preserve math HTML
-        let originalBtns = [];
-        if (problemEl) {
-          originalBtns = Array.from(problemEl.querySelectorAll('.answer-btn'));
-        }
-
-        // If original not found, generate A-E placeholders
+        const originalBtns = Array.from(problemEl.querySelectorAll('.answer-btn'));
         const letters = ['A','B','C','D','E'];
 
-        for (let j = 0; j < letters.length; j++) {
-          const letter = letters[j];
+        letters.forEach(letter => {
           const choiceDiv = document.createElement('div');
           choiceDiv.className = 'result-choice';
-          // content: use original innerHTML if present
           let contentHTML = '';
           const orig = originalBtns.find(b => b.dataset.answer === letter);
           if (orig) contentHTML = orig.innerHTML;
@@ -684,25 +677,22 @@
 
           choiceDiv.innerHTML = `<div class="choice-label">${contentHTML}</div><div class="result-icon"></div>`;
 
-          // mark correct
           if (letter === key) {
             choiceDiv.classList.add('correct');
             choiceDiv.querySelector('.result-icon').textContent = '✔';
           }
 
-          // mark selected incorrect
           if (sel === letter && sel !== key) {
             choiceDiv.classList.add('incorrect');
             choiceDiv.querySelector('.result-icon').textContent = '✖';
           }
 
-          // if user selected correct, ensure check mark is present (already handled by correct)
           options.appendChild(choiceDiv);
-        }
+        });
 
         qBox.appendChild(options);
         resultsSection.appendChild(qBox);
-      }
+      });
 
       return {resultsSection, correct, blank, incorrect, score};
     }
