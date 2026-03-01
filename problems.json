@@ -261,7 +261,7 @@
     "choice3": "$1089$",
     "choice4": "$1199$",
     "choice5": "$1296$",
-    "correct": "G"
+    "correct": "E"
   },
   {
     "problem_number": 25,
@@ -273,5 +273,259 @@
     "choice4": "$339$",
     "choice5": "$340$",
     "correct": "B"
+  },
+  {
+    "problem_number": 1,
+    "statement": "A circle of area $1$ is cut by two distinct chords; what is the maximum possible area of the smallest resulting piece?",
+    "subject": "G",
+    "choice1": "$\\tfrac{1}{4}$",
+    "choice2": "$\\tfrac{1}{3}$",
+    "choice3": "$\\tfrac{1}{2}$",
+    "choice4": "$\\tfrac{1}{6}$",
+    "choice5": "$\\tfrac{1}{8}$",
+    "correct": "B"
+  },
+  {
+    "problem_number": 2,
+    "statement": "What is the smallest integer $n>72$ that has exactly the same set of prime divisors as $72$?",
+    "subject": "N",
+    "choice1": "$84$",
+    "choice2": "$108$",
+    "choice3": "$96$",
+    "choice4": "$144$",
+    "choice5": "$216$",
+    "correct": "C"
+  },
+  {
+    "problem_number": 3,
+    "statement": "Six lines $y=x+2$, $y=3x+4$, $y=5x+6$, $y=7x+8$, $y=9x+10$, and $y=11x+12$ are drawn; into how many regions do these lines divide the plane?",
+    "subject": "C",
+    "choice1": "$13$",
+    "choice2": "$12$",
+    "choice3": "$15$",
+    "choice4": "$7$",
+    "choice5": "$21$",
+    "correct": "B"
+  },
+  {
+    "problem_number": 4,
+    "statement": "A nine-digit number uses eight distinct nonzero digits from $1$ to $9$ with no repeats; if the digits include $1$, $7$, and $6$ among others, which nonzero digit is missing?",
+    "subject": "N",
+    "choice1": "$4$",
+    "choice2": "$2$",
+    "choice3": "$8$",
+    "choice4": "$9$",
+    "choice5": "$5$",
+    "correct": "C"
+  },
+  {
+    "problem_number": 5,
+    "statement": "Let $ABCD$ be a trapezoid with $AB\\parallel CD$, $AB=20$, $CD=24$, and area $880$; what is the area of the triangle with vertices at the midpoints of $AB$, $AC$, and $BD$?",
+    "subject": "G",
+    "choice1": "$16$",
+    "choice2": "$20$",
+    "choice3": "$24$",
+    "choice4": "$22$",
+    "choice5": "$18$",
+    "correct": "B"
+  },
+  {
+    "problem_number": 6,
+    "statement": "The vertices of a cube are labeled with the integers $1$ through $8$ (each used exactly once). Let $s$ be the maximum sum of labels of two edge-adjacent vertices; what is the minimum possible value of $s$ over all labelings?",
+    "subject": "C",
+    "choice1": "$11$",
+    "choice2": "$12$",
+    "choice3": "$13$",
+    "choice4": "$10$",
+    "choice5": "$14$",
+    "correct": "A"
+  },
+  {
+    "problem_number": 7,
+    "statement": "A regular $10$-gon $P$ is placed in the plane in some orientation; what are the possible distinct counts of $x$-coordinates of its vertices, and what is the sum of all possible counts across all placements?",
+    "subject": "G",
+    "choice1": "$20$",
+    "choice2": "$21$",
+    "choice3": "$19$",
+    "choice4": "$22$",
+    "choice5": "$18$",
+    "correct": "B"
+  },
+  {
+    "problem_number": 9,
+    "statement": "What is the remainder when the integer $1\\,002\\,003\\,004\\,005\\,006\\,007\\,008\\,009$ is divided by $13$?",
+    "subject": "N",
+    "choice1": "$5$",
+    "choice2": "$6$",
+    "choice3": "$4$",
+    "choice4": "$7$",
+    "choice5": "$8$",
+    "correct": "A"
+  },
+  {
+    "problem_number": 10,
+    "statement": "What is the largest prime factor of $3^{12}+3^{9}+3^{5}+1$?",
+    "subject": "N",
+    "choice1": "$41$",
+    "choice2": "$37$",
+    "choice3": "$61$",
+    "choice4": "$101$",
+    "choice5": "$31$",
+    "correct": "A"
+  },
+  {
+    "problem_number": 11,
+    "statement": "A four-digit integer is ``friendly'' if its digits are four consecutive digits in any order, and ``shy'' if it has two adjacent digits that differ by $1$; how many four-digit integers are both friendly and shy?",
+    "subject": "C",
+    "choice1": "$120$",
+    "choice2": "$148$",
+    "choice3": "$136$",
+    "choice4": "$152$",
+    "choice5": "$164$",
+    "correct": "B"
+  },
+  {
+    "problem_number": 13,
+    "statement": "If $f$ and $g$ are quadratic polynomials with real coefficients and the equation $f(g(x))=0$ has four distinct real solutions $112$, $131$, $146$, and $a$, what is the sum of all possible values of $a$?",
+    "subject": "A",
+    "choice1": "$389$",
+    "choice2": "$380$",
+    "choice3": "$400$",
+    "choice4": "$372$",
+    "choice5": "$397$",
+    "correct": "A"
+  },
+  {
+    "problem_number": 14,
+    "statement": "In trapezoid $ABCD$ with $AB\\parallel CD$, point $X$ is on $BC$ such that $\\angle BAX=\\angle XDC$. Given $AB=5$, $BX=3$, $CX=4$, and $CD=12$, what is $AX$?",
+    "subject": "G",
+    "choice1": "$2\\sqrt{6}$",
+    "choice2": "$3\\sqrt{6}$",
+    "choice3": "$4\\sqrt{6}$",
+    "choice4": "$5\\sqrt{6}$",
+    "choice5": "$\\sqrt{6}$",
+    "correct": "B"
+  },
+  {
+    "problem_number": 15,
+    "statement": "What is the sum of the three smallest positive integers $n$ for which $\\dfrac{1+2+\\cdots+2024n}{1+2+\\cdots+4n}$ is an integer?",
+    "subject": "N",
+    "choice1": "$89$",
+    "choice2": "$90$",
+    "choice3": "$92$",
+    "choice4": "$86$",
+    "choice5": "$94$",
+    "correct": "A"
+  },
+  {
+    "problem_number": 16,
+    "statement": "Evaluate the expression $\\dfrac{2+3+\\cdots+100}{1+2+\\cdots+100}+\\dfrac{3+4+\\cdots+100}{1+2+\\cdots+100}+\\dfrac{1+2+\\cdots+99}{1+2+\\cdots+100}$; what is the value?",
+    "subject": "A",
+    "choice1": "$9800$",
+    "choice2": "$9900$",
+    "choice3": "$10000$",
+    "choice4": "$9950$",
+    "choice5": "$9850$",
+    "correct": "B"
+  },
+  {
+    "problem_number": 17,
+    "statement": "How many ways are there to shade some subset of the $16$ cells in a $4\\times4$ grid so that each of the $25$ grid vertices is a corner of at least one shaded cell?",
+    "subject": "C",
+    "choice1": "$1024$",
+    "choice2": "$1215$",
+    "choice3": "$1092$",
+    "choice4": "$1365$",
+    "choice5": "$1156$",
+    "correct": "B"
+  },
+  {
+    "problem_number": 18,
+    "statement": "Let $ABCD$ be a rectangle with $AB=32$ and $AD=60$. Rotate $ABCD$ counterclockwise about $A$ by $60^{\\circ}$ to get rectangle $AB'C'D'$. If lines $BB'$ and $DD'$ meet at $X$, what is $CX$?",
+    "subject": "G",
+    "choice1": "$34$",
+    "choice2": "$36$",
+    "choice3": "$30$",
+    "choice4": "$32$",
+    "choice5": "$38$",
+    "correct": "A"
+  },
+  {
+    "problem_number": 19,
+    "statement": "An equilateral triangle is inscribed in a circle. A chord of the circle is cut by the triangle's perimeter into three segments of lengths $55$, $121$, and $55$ (in that order); what is the sum of all possible side lengths of the triangle?",
+    "subject": "G",
+    "choice1": "$410$",
+    "choice2": "$420$",
+    "choice3": "$390$",
+    "choice4": "$400$",
+    "choice5": "$430$",
+    "correct": "A"
+  },
+  {
+    "problem_number": 20,
+    "statement": "There is a unique line tangent to the curve $y=x^{4}-20x^{3}+24x^{2}-20x+25$ at two distinct points; what is the product of the $x$-coordinates of those tangency points?",
+    "subject": "A",
+    "choice1": "$-38$",
+    "choice2": "$38$",
+    "choice3": "$-19$",
+    "choice4": "$19$",
+    "choice5": "$0$",
+    "correct": "A"
+  },
+  {
+    "problem_number": 21,
+    "statement": "Two points are chosen independently and uniformly at random from the interior of the X-pentomino. What is the probability that the segment joining them lies entirely within the pentomino?",
+    "subject": "C",
+    "choice1": "$\\tfrac{21}{25}$",
+    "choice2": "$\\tfrac{5}{6}$",
+    "choice3": "$\\tfrac{3}{4}$",
+    "choice4": "$\\tfrac{7}{10}$",
+    "choice5": "$\\tfrac{4}{5}$",
+    "correct": "A"
+  },
+  {
+    "problem_number": 22,
+    "statement": "Suppose positive integers $a$ and $b$ satisfy that $\\gcd\\bigl(a^{3}-b^{3},(a-b)^{3}\\bigr)$ is squarefree (has no perfect square divisors $>1$). For $1\\le a-b\\le 50$, how many possible values of $a-b$ occur?",
+    "subject": "N",
+    "choice1": "$23$",
+    "choice2": "$22$",
+    "choice3": "$21$",
+    "choice4": "$24$",
+    "choice5": "$20$",
+    "correct": "A"
+  },
+  {
+    "problem_number": 23,
+    "statement": "A quarter-circle of radius $2$ has center $O$ and arc $AB$. A semicircle with diameter $OA$ lies inside the quarter circle. Points $P$ on the semicircle and $Q$ on segment $OB$ vary such that line $PQ$ is tangent to the semicircle; what is the maximum possible area of triangle $BQP$?",
+    "subject": "G",
+    "choice1": "$\\tfrac{1}{2}$",
+    "choice2": "$1$",
+    "choice3": "$\\tfrac{3}{4}$",
+    "choice4": "$\\tfrac{2}{3}$",
+    "choice5": "$\\tfrac{2}{5}$",
+    "correct": "A"
+  },
+  {
+    "problem_number": 24,
+    "statement": "Let $f(x)=x^{2}+6x+6$. What is the greatest real $x$ such that $f(f(f(f(f(f(x))))))=0$?",
+    "subject": "A",
+    "choice1": "$3^{1/64}-3$",
+    "choice2": "$3^{1/32}-3$",
+    "choice3": "$3^{1/128}-3$",
+    "choice4": "$3^{1/16}-3$",
+    "choice5": "$3^{1/8}-3$",
+    "correct": "A"
+  },
+  {
+    "problem_number": 25,
+    "statement": "Let $ABC$ be equilateral and place a regular hexagon $PXQYRZ$ of side length $2$ so that $P,Q,R$ lie on $BC,CA,AB$ respectively and $A,X,Y$ are collinear; what is $BC$?",
+    "subject": "G",
+    "choice1": "$2\\sqrt{6}+3\\sqrt{2}$",
+    "choice2": "$\\sqrt{6}+3\\sqrt{2}$",
+    "choice3": "$3\\sqrt{6}+\\sqrt{2}$",
+    "choice4": "$2\\sqrt{3}+4\\sqrt{2}$",
+    "choice5": "$\\sqrt{6}+2\\sqrt{2}$",
+    "correct": "B"
   }
+  
 ]

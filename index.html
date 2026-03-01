@@ -352,8 +352,15 @@
         
         console.log('Loaded', allProblems.length, 'total problems');
         
-        // Use all problems for now to debug
-        const problems = allProblems;
+        // Split into two sets: first 25 and remaining
+        const set1 = allProblems.slice(0, 25);
+        const set2 = allProblems.slice(25);
+        
+        console.log('Set 1 has', set1.length, 'problems');
+        console.log('Set 2 has', set2.length, 'problems');
+        
+        // Randomly select one set
+        const problems = Math.random() < 0.5 ? set1 : set2;
         
         console.log('Rendering', problems.length, 'problems');
         
