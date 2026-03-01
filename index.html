@@ -113,15 +113,49 @@
     }
 
     .options {
-      margin-top: 10px;
-      margin-left: 20px;
+      margin-top: 15px;
+      margin-left: 0;
       clear: both;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
     }
 
-    .option {
-      margin: 8px 0;
-      overflow-wrap: break-word;
-      word-wrap: break-word;
+    .answer-btn {
+      padding: 10px 15px;
+      font-size: 16px;
+      background: #f0f0f0;
+      border: 2px solid #2a5278;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      color: #333;
+    }
+
+    .answer-btn:hover {
+      background: #e0e8f0;
+      transform: scale(1.05);
+    }
+
+    .answer-btn.selected {
+      background: #2a5278;
+      color: white;
+      font-weight: bold;
+    }
+
+    .clear-btn {
+      padding: 10px 15px;
+      font-size: 16px;
+      background: #d9534f;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .clear-btn:hover {
+      background: #c9302c;
     }
   </style>
   <!-- MathJax for LaTeX rendering -->
@@ -151,11 +185,11 @@
       <span class="problem-number">1.</span>
       <div class="problem-text">What is the value of $$3+\frac{1}{3+\frac{1}{3+\frac{1}{3}}}$$</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $\dfrac{31}{10}$</div>
-        <div class="option">$\mathbf{(B)}$ $\dfrac{49}{15}$</div>
-        <div class="option">$\mathbf{(C)}$ $\dfrac{33}{10}$</div>
-        <div class="option">$\mathbf{(D)}$ $\dfrac{109}{33}$</div>
-        <div class="option">$\mathbf{(E)}$ $\dfrac{15}{4}$</div>
+        <button class="answer-btn" data-problem="1" data-answer="A">$\mathbf{A}$ $\dfrac{31}{10}$</button>
+        <button class="answer-btn" data-problem="1" data-answer="B">$\mathbf{B}$ $\dfrac{49}{15}$</button>
+        <button class="answer-btn" data-problem="1" data-answer="C">$\mathbf{C}$ $\dfrac{33}{10}$</button>
+        <button class="answer-btn" data-problem="1" data-answer="D">$\mathbf{D}$ $\dfrac{109}{33}$</button>
+        <button class="answer-btn" data-problem="1" data-answer="E">$\mathbf{E}$ $\dfrac{15}{4}$</button>
       </div>
     </div>
 
@@ -163,11 +197,11 @@
       <span class="problem-number">2.</span>
       <div class="problem-text">Mike cycled 15 laps in 57 minutes. Assume he cycled at a constant speed throughout. Approximately how many laps did he complete in the first 27 minutes?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $5$</div>
-        <div class="option">$\mathbf{(B)}$ $7$</div>
-        <div class="option">$\mathbf{(C)}$ $9$</div>
-        <div class="option">$\mathbf{(D)}$ $11$</div>
-        <div class="option">$\mathbf{(E)}$ $13$</div>
+        <button class="answer-btn" data-problem="2" data-answer="A">$\mathbf{A}$ $5$</button>
+        <button class="answer-btn" data-problem="2" data-answer="B">$\mathbf{B}$ $7$</button>
+        <button class="answer-btn" data-problem="2" data-answer="C">$\mathbf{C}$ $9$</button>
+        <button class="answer-btn" data-problem="2" data-answer="D">$\mathbf{D}$ $11$</button>
+        <button class="answer-btn" data-problem="2" data-answer="E">$\mathbf{E}$ $13$</button>
       </div>
     </div>
 
@@ -175,11 +209,11 @@
       <span class="problem-number">3.</span>
       <div class="problem-text">The sum of three numbers is 96. The first number is 6 times the third number, and the third number is 40 less than the second number. What is the absolute value of the difference between the first and second numbers?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $1$</div>
-        <div class="option">$\mathbf{(B)}$ $2$</div>
-        <div class="option">$\mathbf{(C)}$ $3$</div>
-        <div class="option">$\mathbf{(D)}$ $4$</div>
-        <div class="option">$\mathbf{(E)}$ $5$</div>
+        <button class="answer-btn" data-problem="3" data-answer="A">$\mathbf{A}$ $1$</button>
+        <button class="answer-btn" data-problem="3" data-answer="B">$\mathbf{B}$ $2$</button>
+        <button class="answer-btn" data-problem="3" data-answer="C">$\mathbf{C}$ $3$</button>
+        <button class="answer-btn" data-problem="3" data-answer="D">$\mathbf{D}$ $4$</button>
+        <button class="answer-btn" data-problem="3" data-answer="E">$\mathbf{E}$ $5$</button>
       </div>
     </div>
 
@@ -187,11 +221,11 @@
       <span class="problem-number">4.</span>
       <div class="problem-text">In some countries, automobile fuel efficiency is measured in liters per 100 kilometers while other countries use miles per gallon. Suppose that $1$ kilometer equals $m$ miles, and $1$ gallon equals $\ell$ liters. Which of the following gives the fuel efficiency in liters per 100 kilometers for a car that gets $x$ miles per gallon?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $\dfrac{x}{100\ell m}$</div>
-        <div class="option">$\mathbf{(B)}$ $\dfrac{x\ell m}{100}$</div>
-        <div class="option">$\mathbf{(C)}$ $\dfrac{\ell m}{100x}$</div>
-        <div class="option">$\mathbf{(D)}$ $\dfrac{100}{x\ell m}$</div>
-        <div class="option">$\mathbf{(E)}$ $\dfrac{100\ell m}{x}$</div>
+        <button class="answer-btn" data-problem="4" data-answer="A">$\mathbf{A}$ $\dfrac{x}{100\ell m}$</button>
+        <button class="answer-btn" data-problem="4" data-answer="B">$\mathbf{B}$ $\dfrac{x\ell m}{100}$</button>
+        <button class="answer-btn" data-problem="4" data-answer="C">$\mathbf{C}$ $\dfrac{\ell m}{100x}$</button>
+        <button class="answer-btn" data-problem="4" data-answer="D">$\mathbf{D}$ $\dfrac{100}{x\ell m}$</button>
+        <button class="answer-btn" data-problem="4" data-answer="E">$\mathbf{E}$ $\dfrac{100\ell m}{x}$</button>
       </div>
     </div>
 
@@ -199,11 +233,11 @@
       <span class="problem-number">5.</span>
       <div class="problem-text">Square $ABCD$ has side length $1$. Points $P,Q,R,S$ each lie on a side of $ABCD$ such that $APQCRS$ is an equilateral convex hexagon with side length $s$. What is $s$?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $\dfrac{\sqrt{2}}{3}$</div>
-        <div class="option">$\mathbf{(B)}$ $\dfrac{1}{2}$</div>
-        <div class="option">$\mathbf{(C)}$ $2-\sqrt{2}$</div>
-        <div class="option">$\mathbf{(D)}$ $1-\dfrac{\sqrt{2}}{4}$</div>
-        <div class="option">$\mathbf{(E)}$ $\dfrac{2}{3}$</div>
+        <button class="answer-btn" data-problem="5" data-answer="A">$\mathbf{A}$ $\dfrac{\sqrt{2}}{3}$</button>
+        <button class="answer-btn" data-problem="5" data-answer="B">$\mathbf{B}$ $\dfrac{1}{2}$</button>
+        <button class="answer-btn" data-problem="5" data-answer="C">$\mathbf{C}$ $2-\sqrt{2}$</button>
+        <button class="answer-btn" data-problem="5" data-answer="D">$\mathbf{D}$ $1-\dfrac{\sqrt{2}}{4}$</button>
+        <button class="answer-btn" data-problem="5" data-answer="E">$\mathbf{E}$ $\dfrac{2}{3}$</button>
       </div>
     </div>
 
@@ -211,11 +245,11 @@
       <span class="problem-number">6.</span>
       <div class="problem-text">Which expression is equal to $\displaystyle\left|\,a-2-\sqrt{(a-1)^2}\,\right|$ for $a<0$?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $3-2a$</div>
-        <div class="option">$\mathbf{(B)}$ $1-a$</div>
-        <div class="option">$\mathbf{(C)}$ $1$</div>
-        <div class="option">$\mathbf{(D)}$ $a+1$</div>
-        <div class="option">$\mathbf{(E)}$ $3$</div>
+        <button class="answer-btn" data-problem="6" data-answer="A">$\mathbf{A}$ $3-2a$</button>
+        <button class="answer-btn" data-problem="6" data-answer="B">$\mathbf{B}$ $1-a$</button>
+        <button class="answer-btn" data-problem="6" data-answer="C">$\mathbf{C}$ $1$</button>
+        <button class="answer-btn" data-problem="6" data-answer="D">$\mathbf{D}$ $a+1$</button>
+        <button class="answer-btn" data-problem="6" data-answer="E">$\mathbf{E}$ $3$</button>
       </div>
     </div>
 
@@ -223,11 +257,11 @@
       <span class="problem-number">7.</span>
       <div class="problem-text">The least common multiple of a positive integer $n$ and $18$ is $180$, and the greatest common divisor of $n$ and $45$ is $15$. What is the sum of the digits of $n$?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $3$</div>
-        <div class="option">$\mathbf{(B)}$ $6$</div>
-        <div class="option">$\mathbf{(C)}$ $8$</div>
-        <div class="option">$\mathbf{(D)}$ $9$</div>
-        <div class="option">$\mathbf{(E)}$ $12$</div>
+        <button class="answer-btn" data-problem="7" data-answer="A">$\mathbf{A}$ $3$</button>
+        <button class="answer-btn" data-problem="7" data-answer="B">$\mathbf{B}$ $6$</button>
+        <button class="answer-btn" data-problem="7" data-answer="C">$\mathbf{C}$ $8$</button>
+        <button class="answer-btn" data-problem="7" data-answer="D">$\mathbf{D}$ $9$</button>
+        <button class="answer-btn" data-problem="7" data-answer="E">$\mathbf{E}$ $12$</button>
       </div>
     </div>
 
@@ -235,11 +269,11 @@
       <span class="problem-number">8.</span>
       <div class="problem-text">A data set consists of 6 (not distinct) positive integers: $1,7,5,2,5,$ and $X$. The average (arithmetic mean) of the 6 numbers equals a value in the data set. What is the sum of all positive values of $X$?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $10$</div>
-        <div class="option">$\mathbf{(B)}$ $26$</div>
-        <div class="option">$\mathbf{(C)}$ $32$</div>
-        <div class="option">$\mathbf{(D)}$ $36$</div>
-        <div class="option">$\mathbf{(E)}$ $40$</div>
+        <button class="answer-btn" data-problem="8" data-answer="A">$\mathbf{A}$ $10$</button>
+        <button class="answer-btn" data-problem="8" data-answer="B">$\mathbf{B}$ $26$</button>
+        <button class="answer-btn" data-problem="8" data-answer="C">$\mathbf{C}$ $32$</button>
+        <button class="answer-btn" data-problem="8" data-answer="D">$\mathbf{D}$ $36$</button>
+        <button class="answer-btn" data-problem="8" data-answer="E">$\mathbf{E}$ $40$</button>
       </div>
     </div>
 
@@ -247,11 +281,11 @@
       <span class="problem-number">9.</span>
       <div class="problem-text">A rectangle is partitioned into 5 regions as shown. Each region is to be painted a solid color—red, orange, yellow, blue, or green—so that regions that touch are painted different colors, and colors can be used more than once. How many different colorings are possible?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $120$</div>
-        <div class="option">$\mathbf{(B)}$ $270$</div>
-        <div class="option">$\mathbf{(C)}$ $360$</div>
-        <div class="option">$\mathbf{(D)}$ $540$</div>
-        <div class="option">$\mathbf{(E)}$ $720$</div>
+        <button class="answer-btn" data-problem="9" data-answer="A">$\mathbf{A}$ $120$</button>
+        <button class="answer-btn" data-problem="9" data-answer="B">$\mathbf{B}$ $270$</button>
+        <button class="answer-btn" data-problem="9" data-answer="C">$\mathbf{C}$ $360$</button>
+        <button class="answer-btn" data-problem="9" data-answer="D">$\mathbf{D}$ $540$</button>
+        <button class="answer-btn" data-problem="9" data-answer="E">$\mathbf{E}$ $720$</button>
       </div>
     </div>
 
@@ -259,11 +293,11 @@
       <span class="problem-number">10.</span>
       <div class="problem-text">Daniel finds a rectangular index card and measures its diagonal to be $8$ centimeters. Daniel then cuts out equal squares of side $1$ cm at two opposite corners of the index card and measures the distance between the two closest vertices of these squares to be $4\sqrt{2}$ centimeters, as shown. What is the area of the original index card?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $14$</div>
-        <div class="option">$\mathbf{(B)}$ $10\sqrt{2}$</div>
-        <div class="option">$\mathbf{(C)}$ $16$</div>
-        <div class="option">$\mathbf{(D)}$ $12\sqrt{2}$</div>
-        <div class="option">$\mathbf{(E)}$ $18$</div>
+        <button class="answer-btn" data-problem="10" data-answer="A">$\mathbf{A}$ $14$</button>
+        <button class="answer-btn" data-problem="10" data-answer="B">$\mathbf{B}$ $10\sqrt{2}$</button>
+        <button class="answer-btn" data-problem="10" data-answer="C">$\mathbf{C}$ $16$</button>
+        <button class="answer-btn" data-problem="10" data-answer="D">$\mathbf{D}$ $12\sqrt{2}$</button>
+        <button class="answer-btn" data-problem="10" data-answer="E">$\mathbf{E}$ $18$</button>
       </div>
     </div>
 
@@ -271,11 +305,11 @@
       <span class="problem-number">11.</span>
       <div class="problem-text">Ted mistakenly wrote $2m\cdot\sqrt{\tfrac{1}{4096}}$ as $2\cdot m\sqrt{\tfrac{1}{4096}}$. What is the sum of all real numbers $m$ for which these two expressions have the same value?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $5$</div>
-        <div class="option">$\mathbf{(B)}$ $6$</div>
-        <div class="option">$\mathbf{(C)}$ $7$</div>
-        <div class="option">$\mathbf{(D)}$ $8$</div>
-        <div class="option">$\mathbf{(E)}$ $9$</div>
+        <button class="answer-btn" data-problem="11" data-answer="A">$\mathbf{A}$ $5$</button>
+        <button class="answer-btn" data-problem="11" data-answer="B">$\mathbf{B}$ $6$</button>
+        <button class="answer-btn" data-problem="11" data-answer="C">$\mathbf{C}$ $7$</button>
+        <button class="answer-btn" data-problem="11" data-answer="D">$\mathbf{D}$ $8$</button>
+        <button class="answer-btn" data-problem="11" data-answer="E">$\mathbf{E}$ $9$</button>
       </div>
     </div>
 
@@ -291,11 +325,11 @@
 
       How many pieces of candy in all did the principal give to the children who always tell the truth?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $7$</div>
-        <div class="option">$\mathbf{(B)}$ $12$</div>
-        <div class="option">$\mathbf{(C)}$ $21$</div>
-        <div class="option">$\mathbf{(D)}$ $27$</div>
-        <div class="option">$\mathbf{(E)}$ $31$</div>
+        <button class="answer-btn" data-problem="12" data-answer="A">$\mathbf{A}$ $7$</button>
+        <button class="answer-btn" data-problem="12" data-answer="B">$\mathbf{B}$ $12$</button>
+        <button class="answer-btn" data-problem="12" data-answer="C">$\mathbf{C}$ $21$</button>
+        <button class="answer-btn" data-problem="12" data-answer="D">$\mathbf{D}$ $27$</button>
+        <button class="answer-btn" data-problem="12" data-answer="E">$\mathbf{E}$ $31$</button>
       </div>
     </div>
 
@@ -303,11 +337,11 @@
       <span class="problem-number">13.</span>
       <div class="problem-text">Let $\triangle ABC$ be a scalene triangle. Point $P$ lies on $BC$ so that $AP$ bisects $\angle BAC$. The line through $B$ perpendicular to $AP$ intersects the line through $A$ parallel to $BC$ at point $D$. Suppose $BP=2$ and $PC=3$. What is $AD$?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $8$</div>
-        <div class="option">$\mathbf{(B)}$ $9$</div>
-        <div class="option">$\mathbf{(C)}$ $10$</div>
-        <div class="option">$\mathbf{(D)}$ $11$</div>
-        <div class="option">$\mathbf{(E)}$ $12$</div>
+        <button class="answer-btn" data-problem="2" data-answer="A">$\mathbf{A}$ $5$</button>
+        <button class="answer-btn" data-problem="2" data-answer="B">$\mathbf{B}$ $7$</button>
+        <button class="answer-btn" data-problem="2" data-answer="C">$\mathbf{C}$ $9$</button>
+        <button class="answer-btn" data-problem="2" data-answer="D">$\mathbf{D}$ $11$</button>
+        <button class="answer-btn" data-problem="2" data-answer="E">$\mathbf{E}$ $13$</button>
       </div>
     </div>
 
@@ -315,11 +349,11 @@
       <span class="problem-number">14.</span>
       <div class="problem-text">What is the number of ways the numbers from $1$ to $14$ can be split into $7$ pairs such that for each pair, the greater number is at least $2$ times the smaller number?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $108$</div>
-        <div class="option">$\mathbf{(B)}$ $120$</div>
-        <div class="option">$\mathbf{(C)}$ $126$</div>
-        <div class="option">$\mathbf{(D)}$ $132$</div>
-        <div class="option">$\mathbf{(E)}$ $144$</div>
+        <button class="answer-btn" data-problem="14" data-answer="A">$\mathbf{A}$ $108$</button>
+        <button class="answer-btn" data-problem="14" data-answer="B">$\mathbf{B}$ $120$</button>
+        <button class="answer-btn" data-problem="14" data-answer="C">$\mathbf{C}$ $126$</button>
+        <button class="answer-btn" data-problem="14" data-answer="D">$\mathbf{D}$ $132$</button>
+        <button class="answer-btn" data-problem="14" data-answer="E">$\mathbf{E}$ $144$</button>
       </div>
     </div>
 
@@ -327,11 +361,11 @@
       <span class="problem-number">15.</span>
       <div class="problem-text">Quadrilateral $ABCD$ with side lengths $AB=7, BC=24, CD=20, DA=15$ is inscribed in a circle. The area interior to the circle but exterior to the quadrilateral can be written in the form $a\pi - \dfrac{b}{c}$, where $a,b,c$ are positive integers such that $\gcd(a,c)=1$. What is $a+b+c$?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $260$</div>
-        <div class="option">$\mathbf{(B)}$ $855$</div>
-        <div class="option">$\mathbf{(C)}$ $1235$</div>
-        <div class="option">$\mathbf{(D)}$ $1565$</div>
-        <div class="option">$\mathbf{(E)}$ $1997$</div>
+        <button class="answer-btn" data-problem="15" data-answer="A">$\mathbf{A}$ $260$</button>
+        <button class="answer-btn" data-problem="15" data-answer="B">$\mathbf{B}$ $855$</button>
+        <button class="answer-btn" data-problem="15" data-answer="C">$\mathbf{C}$ $1235$</button>
+        <button class="answer-btn" data-problem="15" data-answer="D">$\mathbf{D}$ $1565$</button>
+        <button class="answer-btn" data-problem="15" data-answer="E">$\mathbf{E}$ $1997$</button>
       </div>
     </div>
 
@@ -339,11 +373,11 @@
       <span class="problem-number">16.</span>
       <div class="problem-text">The roots of the polynomial $10x^3-39x^2+29x-6$ are the height, length, and width of a rectangular box (right rectangular prism). A new rectangular box is formed by lengthening each edge of the original box by $2$ units. What is the volume of the new box?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $\dfrac{24}{5}$</div>
-        <div class="option">$\mathbf{(B)}$ $\dfrac{42}{5}$</div>
-        <div class="option">$\mathbf{(C)}$ $\dfrac{81}{5}$</div>
-        <div class="option">$\mathbf{(D)}$ $30$</div>
-        <div class="option">$\mathbf{(E)}$ $48$</div>
+        <button class="answer-btn" data-problem="16" data-answer="A">$\mathbf{A}$ $\dfrac{24}{5}$</button>
+        <button class="answer-btn" data-problem="16" data-answer="B">$\mathbf{B}$ $\dfrac{42}{5}$</button>
+        <button class="answer-btn" data-problem="16" data-answer="C">$\mathbf{C}$ $\dfrac{81}{5}$</button>
+        <button class="answer-btn" data-problem="16" data-answer="D">$\mathbf{D}$ $30$</button>
+        <button class="answer-btn" data-problem="16" data-answer="E">$\mathbf{E}$ $48$</button>
       </div>
     </div>
 
@@ -351,11 +385,11 @@
       <span class="problem-number">17.</span>
       <div class="problem-text">How many three-digit positive integers $\overline{abc}$ are there whose nonzero digits $a,b,c$ satisfy $$0.\overline{abc} = \tfrac{1}{3}\bigl(0.\overline{a}+0.\overline{b}+0.\overline{c}\bigr)$$ (Bar denotes repeating decimal.)</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $9$</div>
-        <div class="option">$\mathbf{(B)}$ $10$</div>
-        <div class="option">$\mathbf{(C)}$ $11$</div>
-        <div class="option">$\mathbf{(D)}$ $13$</div>
-        <div class="option">$\mathbf{(E)}$ $14$</div>
+        <button class="answer-btn" data-problem="13" data-answer="A">$\mathbf{A}$ $8$</button>
+        <button class="answer-btn" data-problem="13" data-answer="B">$\mathbf{B}$ $9$</button>
+        <button class="answer-btn" data-problem="13" data-answer="C">$\mathbf{C}$ $10$</button>
+        <button class="answer-btn" data-problem="13" data-answer="D">$\mathbf{D}$ $11$</button>
+        <button class="answer-btn" data-problem="13" data-answer="E">$\mathbf{E}$ $12$</button>
       </div>
     </div>
 
@@ -363,11 +397,11 @@
       <span class="problem-number">18.</span>
       <div class="problem-text">Let $T_k$ be the transformation of the coordinate plane that first rotates the plane $k$ degrees counterclockwise around the origin and then reflects the plane across the $y$-axis. What is the least positive integer $n$ such that performing the sequence of transformations $T_1, T_2, T_3, \dots, T_n$ returns the point $(1,0)$ back to itself?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $359$</div>
-        <div class="option">$\mathbf{(B)}$ $360$</div>
-        <div class="option">$\mathbf{(C)}$ $719$</div>
-        <div class="option">$\mathbf{(D)}$ $720$</div>
-        <div class="option">$\mathbf{(E)}$ $721$</div>
+        <button class="answer-btn" data-problem="18" data-answer="A">$\mathbf{A}$ $359$</button>
+        <button class="answer-btn" data-problem="18" data-answer="B">$\mathbf{B}$ $360$</button>
+        <button class="answer-btn" data-problem="18" data-answer="C">$\mathbf{C}$ $719$</button>
+        <button class="answer-btn" data-problem="18" data-answer="D">$\mathbf{D}$ $720$</button>
+        <button class="answer-btn" data-problem="18" data-answer="E">$\mathbf{E}$ $721$</button>
       </div>
     </div>
 
@@ -375,11 +409,11 @@
       <span class="problem-number">19.</span>
       <div class="problem-text">Define $L_n$ as the least common multiple of all the integers from $1$ to $n$ inclusive. There is a unique integer $h$ such that $$1 + \frac{1}{2} + \frac{1}{3} + \cdots + \frac{1}{17} = \frac{h}{L_{17}}.$$ What is the remainder when $h$ is divided by $17$?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $1$</div>
-        <div class="option">$\mathbf{(B)}$ $3$</div>
-        <div class="option">$\mathbf{(C)}$ $5$</div>
-        <div class="option">$\mathbf{(D)}$ $7$</div>
-        <div class="option">$\mathbf{(E)}$ $9$</div>
+        <button class="answer-btn" data-problem="3" data-answer="A">$\mathbf{A}$ $1$</button>
+        <button class="answer-btn" data-problem="3" data-answer="B">$\mathbf{B}$ $2$</button>
+        <button class="answer-btn" data-problem="3" data-answer="C">$\mathbf{C}$ $3$</button>
+        <button class="answer-btn" data-problem="3" data-answer="D">$\mathbf{D}$ $4$</button>
+        <button class="answer-btn" data-problem="3" data-answer="E">$\mathbf{E}$ $5$</button>
       </div>
     </div>
 
@@ -387,11 +421,11 @@
       <span class="problem-number">20.</span>
       <div class="problem-text">A four-term sequence is formed by adding each term of a four-term arithmetic sequence of positive integers to the corresponding term of a four-term geometric sequence of positive integers. The first three terms of the resulting four-term sequence are $57,60,$ and $91$. What is the fourth term of this sequence?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $190$</div>
-        <div class="option">$\mathbf{(B)}$ $194$</div>
-        <div class="option">$\mathbf{(C)}$ $198$</div>
-        <div class="option">$\mathbf{(D)}$ $202$</div>
-        <div class="option">$\mathbf{(E)}$ $206$</div>
+        <button class="answer-btn" data-problem="20" data-answer="A">$\mathbf{A}$ $190$</button>
+        <button class="answer-btn" data-problem="20" data-answer="B">$\mathbf{B}$ $194$</button>
+        <button class="answer-btn" data-problem="20" data-answer="C">$\mathbf{C}$ $198$</button>
+        <button class="answer-btn" data-problem="20" data-answer="D">$\mathbf{D}$ $202$</button>
+        <button class="answer-btn" data-problem="20" data-answer="E">$\mathbf{E}$ $206$</button>
       </div>
     </div>
 
@@ -399,11 +433,11 @@
       <span class="problem-number">21.</span>
       <div class="problem-text">A bowl is formed by attaching four regular hexagons of side $1$ to a square of side $1$. The edges of adjacent hexagons coincide. What is the area of the octagon obtained by joining the top eight vertices of the four hexagons, situated on the rim of the bowl?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $6$</div>
-        <div class="option">$\mathbf{(B)}$ $7$</div>
-        <div class="option">$\mathbf{(C)}$ $5 + 2\sqrt{2}$</div>
-        <div class="option">$\mathbf{(D)}$ $8$</div>
-        <div class="option">$\mathbf{(E)}$ $9$</div>
+        <button class="answer-btn" data-problem="19" data-answer="A">$\mathbf{A}$ $1$</button>
+        <button class="answer-btn" data-problem="19" data-answer="B">$\mathbf{B}$ $3$</button>
+        <button class="answer-btn" data-problem="19" data-answer="C">$\mathbf{C}$ $5$</button>
+        <button class="answer-btn" data-problem="19" data-answer="D">$\mathbf{D}$ $7$</button>
+        <button class="answer-btn" data-problem="19" data-answer="E">$\mathbf{E}$ $9$</button>
       </div>
     </div>
 
@@ -411,11 +445,11 @@
       <span class="problem-number">22.</span>
       <div class="problem-text">Suppose that 13 cards numbered $1,2,\dots,13$ are arranged in a row. The task is to pick them up in numerically increasing order, working repeatedly from left to right. For how many of the $13!$ possible orderings of the cards will the 13 cards be picked up in exactly two passes?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $4082$</div>
-        <div class="option">$\mathbf{(B)}$ $4095$</div>
-        <div class="option">$\mathbf{(C)}$ $4096$</div>
-        <div class="option">$\mathbf{(D)}$ $8178$</div>
-        <div class="option">$\mathbf{(E)}$ $8191$</div>
+        <button class="answer-btn" data-problem="22" data-answer="A">$\mathbf{A}$ $4082$</button>
+        <button class="answer-btn" data-problem="22" data-answer="B">$\mathbf{B}$ $4095$</button>
+        <button class="answer-btn" data-problem="22" data-answer="C">$\mathbf{C}$ $4096$</button>
+        <button class="answer-btn" data-problem="22" data-answer="D">$\mathbf{D}$ $8178$</button>
+        <button class="answer-btn" data-problem="22" data-answer="E">$\mathbf{E}$ $8191$</button>
       </div>
     </div>
 
@@ -423,11 +457,11 @@
       <span class="problem-number">23.</span>
       <div class="problem-text">Isosceles trapezoid $ABCD$ has parallel sides $AD$ and $BC$, with $AD>BC$ and $AB=CD$. There is a point $P$ in the plane such that $PA=1, PB=2, PC=3,$ and $PD=4$. What is $\dfrac{BC}{AD}$?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $\tfrac{1}{4}$</div>
-        <div class="option">$\mathbf{(B)}$ $\tfrac{1}{3}$</div>
-        <div class="option">$\mathbf{(C)}$ $\tfrac{1}{2}$</div>
-        <div class="option">$\mathbf{(D)}$ $\tfrac{2}{3}$</div>
-        <div class="option">$\mathbf{(E)}$ $\tfrac{3}{4}$</div>
+        <button class="answer-btn" data-problem="1" data-answer="A">$\mathbf{A}$ $\dfrac{31}{10}$</button>
+        <button class="answer-btn" data-problem="1" data-answer="B">$\mathbf{B}$ $\dfrac{49}{15}$</button>
+        <button class="answer-btn" data-problem="1" data-answer="C">$\mathbf{C}$ $\dfrac{33}{10}$</button>
+        <button class="answer-btn" data-problem="1" data-answer="D">$\mathbf{D}$ $\dfrac{109}{33}$</button>
+        <button class="answer-btn" data-problem="1" data-answer="E">$\mathbf{E}$ $\dfrac{15}{4}$</button>
       </div>
     </div>
 
@@ -435,11 +469,11 @@
       <span class="problem-number">24.</span>
       <div class="problem-text">How many strings of length $5$ formed from the digits $0,1,2,3,4$ are there such that for each $j\in\{1,2,3,4\}$, at least $j$ of the digits are less than $j$?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $500$</div>
-        <div class="option">$\mathbf{(B)}$ $625$</div>
-        <div class="option">$\mathbf{(C)}$ $1089$</div>
-        <div class="option">$\mathbf{(D)}$ $1199$</div>
-        <div class="option">$\mathbf{(E)}$ $1296$</div>
+        <button class="answer-btn" data-problem="24" data-answer="A">$\mathbf{A}$ $500$</button>
+        <button class="answer-btn" data-problem="24" data-answer="B">$\mathbf{B}$ $625$</button>
+        <button class="answer-btn" data-problem="24" data-answer="C">$\mathbf{C}$ $1089$</button>
+        <button class="answer-btn" data-problem="24" data-answer="D">$\mathbf{D}$ $1199$</button>
+        <button class="answer-btn" data-problem="24" data-answer="E">$\mathbf{E}$ $1296$</button>
       </div>
     </div>
 
@@ -447,11 +481,11 @@
       <span class="problem-number">25.</span>
       <div class="problem-text">Let $R,S,T$ be squares with vertices at lattice points in the plane, with bottoms on the $x$-axis. The left edge of $R$ and the right edge of $S$ are on the $y$-axis, and $R$ contains $\tfrac{9}{4}$ as many lattice points as $S$. The top two vertices of $T$ are in $R\cup S$, and $T$ contains $\tfrac{1}{4}$ of the lattice points contained in $R\cup S$. The fraction of lattice points in $S$ that are in $S\cap T$ is $27$ times the fraction of lattice points in $R$ that are in $R\cap T$. What is the minimum possible value of (edge length of $R$) + (edge length of $S$) + (edge length of $T$)?</div>
       <div class="options">
-        <div class="option">$\mathbf{(A)}$ $336$</div>
-        <div class="option">$\mathbf{(B)}$ $337$</div>
-        <div class="option">$\mathbf{(C)}$ $338$</div>
-        <div class="option">$\mathbf{(D)}$ $339$</div>
-        <div class="option">$\mathbf{(E)}$ $340$</div>
+        <button class="answer-btn" data-problem="25" data-answer="A">$\mathbf{A}$ $336$</button>
+        <button class="answer-btn" data-problem="25" data-answer="B">$\mathbf{B}$ $337$</button>
+        <button class="answer-btn" data-problem="25" data-answer="C">$\mathbf{C}$ $338$</button>
+        <button class="answer-btn" data-problem="25" data-answer="D">$\mathbf{D}$ $339$</button>
+        <button class="answer-btn" data-problem="25" data-answer="E">$\mathbf{E}$ $340$</button>
       </div>
     </div>
 
@@ -502,6 +536,58 @@
         clearInterval(intervalId);
       }
       startCountdown(75 * 60);
+    });
+
+    // Answer button functionality
+    const selectedAnswers = {};
+
+    document.addEventListener('click', (e) => {
+      if (e.target.classList.contains('answer-btn')) {
+        const button = e.target;
+        const problemNum = button.dataset.problem;
+        const answer = button.dataset.answer;
+
+        // If clicking the same button again, clear it
+        if (selectedAnswers[problemNum] === answer) {
+          button.classList.remove('selected');
+          delete selectedAnswers[problemNum];
+          const clearBtn = button.parentElement.querySelector('.clear-btn');
+          if (clearBtn) clearBtn.remove();
+        } else {
+          // Remove selection from other buttons in this problem
+          const optionsContainer = button.parentElement;
+          optionsContainer.querySelectorAll('.answer-btn').forEach(btn => {
+            btn.classList.remove('selected');
+          });
+
+          // Add selection to clicked button
+          button.classList.add('selected');
+          selectedAnswers[problemNum] = answer;
+
+          // Add or update Clear button
+          let clearBtn = optionsContainer.querySelector('.clear-btn');
+          if (!clearBtn) {
+            clearBtn = document.createElement('button');
+            clearBtn.className = 'clear-btn';
+            clearBtn.textContent = 'Clear';
+            optionsContainer.appendChild(clearBtn);
+
+            clearBtn.addEventListener('click', (evt) => {
+              evt.stopPropagation();
+              optionsContainer.querySelectorAll('.answer-btn').forEach(btn => {
+                btn.classList.remove('selected');
+              });
+              delete selectedAnswers[problemNum];
+              clearBtn.remove();
+            });
+          }
+        }
+
+        // Re-render MathJax for updated content
+        if (window.MathJax) {
+          MathJax.typesetPromise().catch(err => console.log(err));
+        }
+      }
     });
   </script>
 </body>
