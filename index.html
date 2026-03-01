@@ -540,7 +540,6 @@
         let html = btn.innerHTML;
         // strip either old mathbf or already parenthesized bold
         html = html.replace(/\$\\mathbf\{[A-Z]\}\$\s*/, '');
-        html = html.replace(/^\(\\textbf\{[A-Z]\}\)\s*/, '');
         btn.innerHTML = `(\\textbf{${ans}}) ` + html.trim();
       });
     }
