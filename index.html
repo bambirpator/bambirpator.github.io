@@ -152,6 +152,30 @@
 
 
   </style>
+  <style>
+    /* Results styling */
+    .result-score {
+      font-size: 22px;
+      font-weight: 700;
+      margin: 12px 0;
+      background: #fff3cd;
+      padding: 12px;
+      border-radius: 6px;
+      text-align: center;
+    }
+    .result-question {
+      margin: 12px 0;
+      padding: 12px;
+      border: 1px solid #e0e0e0;
+      border-radius: 6px;
+      background: #fff;
+    }
+    .result-choices { margin-top: 8px; }
+    .result-choice { display:flex; justify-content:space-between; align-items:center; padding:8px; border-radius:4px; margin:6px 0; }
+    .result-choice.correct { background:#d4edda; color:#155724; border:1px solid #c3e6cb; }
+    .result-choice.incorrect { background:#f8d7da; color:#721c24; border:1px solid #f5c6cb; }
+    .result-icon { font-weight:700; margin-left:12px; }
+  </style>
   <!-- MathJax for LaTeX rendering -->
   <script>
     MathJax = {
@@ -571,6 +595,134 @@
           MathJax.typesetPromise().catch(err => console.log(err));
         }
       }
+    });
+
+    // --- Results / Submission UI ---
+    // add a submit button at the bottom (large)
+    const submitBtn = document.createElement('button');
+    submitBtn.id = 'submitBtn';
+    submitBtn.textContent = 'Submit Answers';
+    submitBtn.style.display = 'block';
+    submitBtn.style.width = '90%';
+    submitBtn.style.margin = '24px auto';
+    submitBtn.style.padding = '18px';
+    submitBtn.style.fontSize = '20px';
+    submitBtn.style.background = '#007bff';
+    submitBtn.style.color = 'white';
+    submitBtn.style.border = 'none';
+    submitBtn.style.borderRadius = '8px';
+    submitBtn.style.cursor = 'pointer';
+    document.getElementById('problemsSection').appendChild(submitBtn);
+
+    // Answer key (1-based index)
+    const answerKey = ['D','B','E','E','C','A','B','D','D','E','C','A','C','E','D','D','D','A','C','E','B','D','B','E','B'];
+
+    function createResults() {
+      // compute counts
+      let correct = 0, blank = 0, incorrect = 0;
+      for (let i = 1; i <= answerKey.length; i++) {
+        const key = answerKey[i-1];
+        const sel = selectedAnswers[i] || null;
+        if (!sel) blank++;
+        else if (sel === key) correct++;
+        else incorrect++;
+      }
+
+      const score = (6 * correct) + (1.5 * blank);
+
+      // build results section
+      const resultsSection = document.createElement('div');
+      resultsSection.id = 'resultsSection';
+      resultsSection.style.margin = '20px';
+
+      const scoreBox = document.createElement('div');
+      scoreBox.className = 'result-score';
+      scoreBox.textContent = 'Score: ' + (Number.isInteger(score) ? score : score.toFixed(1));
+      resultsSection.appendChild(scoreBox);
+
+      // For each question, produce a static view
+      for (let i = 1; i <= answerKey.length; i++) {
+        const key = answerKey[i-1];
+        const sel = selectedAnswers[i] || null;
+
+        const problemEl = document.querySelector(`.problem:nth-of-type(${i})`);
+        // fallback: find by problem-number text
+        let qText = '';
+        if (problemEl) {
+          const qt = problemEl.querySelector('.problem-text');
+          qText = qt ? qt.innerHTML : '';
+        }
+
+        const qBox = document.createElement('div');
+        qBox.className = 'result-question';
+        const qHeader = document.createElement('div');
+        qHeader.innerHTML = `<strong>${i}.</strong> ${qText}`;
+        qBox.appendChild(qHeader);
+
+        // choices
+        const options = document.createElement('div');
+        options.className = 'result-choices';
+
+        // find original options for this problem to preserve math HTML
+        let originalBtns = [];
+        if (problemEl) {
+          originalBtns = Array.from(problemEl.querySelectorAll('.answer-btn'));
+        }
+
+        // If original not found, generate A-E placeholders
+        const letters = ['A','B','C','D','E'];
+
+        for (let j = 0; j < letters.length; j++) {
+          const letter = letters[j];
+          const choiceDiv = document.createElement('div');
+          choiceDiv.className = 'result-choice';
+          // content: use original innerHTML if present
+          let contentHTML = '';
+          const orig = originalBtns.find(b => b.dataset.answer === letter);
+          if (orig) contentHTML = orig.innerHTML;
+          else contentHTML = `<strong>(${letter})</strong>`;
+
+          choiceDiv.innerHTML = `<div class="choice-label">${contentHTML}</div><div class="result-icon"></div>`;
+
+          // mark correct
+          if (letter === key) {
+            choiceDiv.classList.add('correct');
+            choiceDiv.querySelector('.result-icon').textContent = '✔';
+          }
+
+          // mark selected incorrect
+          if (sel === letter && sel !== key) {
+            choiceDiv.classList.add('incorrect');
+            choiceDiv.querySelector('.result-icon').textContent = '✖';
+          }
+
+          // if user selected correct, ensure check mark is present (already handled by correct)
+          options.appendChild(choiceDiv);
+        }
+
+        qBox.appendChild(options);
+        resultsSection.appendChild(qBox);
+      }
+
+      return {resultsSection, correct, blank, incorrect, score};
+    }
+
+    submitBtn.addEventListener('click', () => {
+      // disable further interaction
+      document.querySelectorAll('.answer-btn').forEach(b => b.disabled = true);
+      submitBtn.disabled = true;
+
+      const {resultsSection} = createResults();
+
+      // hide interactive problems and show results
+      problemsSection.style.display = 'none';
+      document.body.insertBefore(resultsSection, document.body.firstChild);
+
+      // typeset math in results
+      if (window.MathJax) MathJax.typesetPromise().catch(e => console.log(e));
+
+      // scroll to top to show score
+      window.scrollTo({top: 0, behavior: 'smooth'});
     });
   </script>
 </body>
