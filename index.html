@@ -118,7 +118,15 @@
       clear: both;
       display: flex;
       flex-wrap: wrap;
+      justify-content: space-between;
       gap: 10px;
+    }
+
+    /* ensure buttons share space evenly */
+    .options button {
+      flex: 1 1 30%;
+      text-align: center;
+      white-space: normal;
     }
 
     .answer-btn {
@@ -143,20 +151,7 @@
       font-weight: bold;
     }
 
-    .clear-btn {
-      padding: 10px 15px;
-      font-size: 16px;
-      background: #d9534f;
-      color: white;
-      border: none;
-      border-radius: 6px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
 
-    .clear-btn:hover {
-      background: #c9302c;
-    }
   </style>
   <!-- MathJax for LaTeX rendering -->
   <script>
@@ -172,7 +167,7 @@
 <body>
   <!-- TIMER SECTION -->
   <div id="timerSection">
-    <h1>75 Minute Countdown</h1>
+    <h1>AMC 10 Mock</h1>
     <button id="startBtn">Start 75-minute timer</button>
     <div id="timer">75:00</div>
   </div>
@@ -221,7 +216,7 @@
       <span class="problem-number">4.</span>
       <div class="problem-text">In some countries, automobile fuel efficiency is measured in liters per 100 kilometers while other countries use miles per gallon. Suppose that $1$ kilometer equals $m$ miles, and $1$ gallon equals $\ell$ liters. Which of the following gives the fuel efficiency in liters per 100 kilometers for a car that gets $x$ miles per gallon?</div>
       <div class="options">
-        <button class="answer-btn" data-problem="4" data-answer="A">$\mathbf{A}$ $\dfrac{x}{100\ell m}$</button>
+        <button class="answer-btn" data-problem="4" data-answer="A">(\textbf{A}) $\dfrac{x}{100\ell m}$</button>
         <button class="answer-btn" data-problem="4" data-answer="B">$\mathbf{B}$ $\dfrac{x\ell m}{100}$</button>
         <button class="answer-btn" data-problem="4" data-answer="C">$\mathbf{C}$ $\dfrac{\ell m}{100x}$</button>
         <button class="answer-btn" data-problem="4" data-answer="D">$\mathbf{D}$ $\dfrac{100}{x\ell m}$</button>
@@ -538,52 +533,38 @@
       startCountdown(75 * 60);
     });
 
+    // convert existing button text to proper formatting
+    function normalizeButtons() {
+      document.querySelectorAll('.answer-btn').forEach(btn => {
+        const ans = btn.dataset.answer;
+        let html = btn.innerHTML;
+        // strip either old mathbf or already parenthesized bold
+        html = html.replace(/\$\\mathbf\{[A-Z]\}\$\s*/, '');
+        html = html.replace(/^\(\\textbf\{[A-Z]\}\)\s*/, '');
+        btn.innerHTML = `(\\textbf{${ans}}) ` + html.trim();
+      });
+    }
+    normalizeButtons();
+
     // Answer button functionality
     const selectedAnswers = {};
 
     document.addEventListener('click', (e) => {
-      if (e.target.classList.contains('answer-btn')) {
-        const button = e.target;
+      const button = e.target.closest('.answer-btn');
+      if (button) {
         const problemNum = button.dataset.problem;
         const answer = button.dataset.answer;
 
-        // If clicking the same button again, clear it
         if (selectedAnswers[problemNum] === answer) {
           button.classList.remove('selected');
           delete selectedAnswers[problemNum];
-          const clearBtn = button.parentElement.querySelector('.clear-btn');
-          if (clearBtn) clearBtn.remove();
         } else {
-          // Remove selection from other buttons in this problem
           const optionsContainer = button.parentElement;
-          optionsContainer.querySelectorAll('.answer-btn').forEach(btn => {
-            btn.classList.remove('selected');
-          });
-
-          // Add selection to clicked button
+          optionsContainer.querySelectorAll('.answer-btn').forEach(btn => btn.classList.remove('selected'));
           button.classList.add('selected');
           selectedAnswers[problemNum] = answer;
-
-          // Add or update Clear button
-          let clearBtn = optionsContainer.querySelector('.clear-btn');
-          if (!clearBtn) {
-            clearBtn = document.createElement('button');
-            clearBtn.className = 'clear-btn';
-            clearBtn.textContent = 'Clear';
-            optionsContainer.appendChild(clearBtn);
-
-            clearBtn.addEventListener('click', (evt) => {
-              evt.stopPropagation();
-              optionsContainer.querySelectorAll('.answer-btn').forEach(btn => {
-                btn.classList.remove('selected');
-              });
-              delete selectedAnswers[problemNum];
-              clearBtn.remove();
-            });
-          }
         }
 
-        // Re-render MathJax for updated content
         if (window.MathJax) {
           MathJax.typesetPromise().catch(err => console.log(err));
         }
