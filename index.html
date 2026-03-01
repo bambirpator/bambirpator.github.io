@@ -344,14 +344,25 @@
     async function loadProblems() {
       try {
         const response = await fetch('problems.json');
+        if (!response.ok) {
+          console.error('Failed to fetch problems.json:', response.status);
+          return;
+        }
         const allProblems = await response.json();
+        
+        console.log('Loaded', allProblems.length, 'total problems');
         
         // Split into two sets: first 25 and remaining
         const set1 = allProblems.slice(0, 25);
         const set2 = allProblems.slice(25);
         
+        console.log('Set 1 has', set1.length, 'problems');
+        console.log('Set 2 has', set2.length, 'problems');
+        
         // Randomly select one set
         const problems = Math.random() < 0.5 ? set1 : set2;
+        
+        console.log('Rendering', problems.length, 'problems');
         
         // Build answerKey from JSON
         answerKey = problems.map(p => p.correct);
@@ -361,6 +372,13 @@
         
         // Render each problem
         const container = document.getElementById('problemsContainer');
+        console.log('Container element:', container);
+        
+        if (!container) {
+          console.error('problemsContainer element not found!');
+          return;
+        }
+        
         problems.forEach((prob, idx) => {
           const problemIdx = idx + 1;
           
