@@ -163,6 +163,24 @@
       border-radius: 6px;
       text-align: center;
     }
+    .result-score.target-hit {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    /* confetti pieces */
+    .confetti {
+      position: fixed;
+      top: -10px;
+      width: 8px;
+      height: 8px;
+      opacity: 0.9;
+      z-index: 10000;
+      animation: fall 4s linear forwards;
+    }
+    @keyframes fall {
+      to { transform: translateY(100vh) rotate(360deg); }
+    }
     .result-question {
       margin: 12px 0;
       padding: 12px;
@@ -551,7 +569,20 @@
       timerDisplay.textContent = timeStr;
     }
 
+    // prompt the user for a target score before starting
+    let targetScore = null;
+    function askTargetScore() {
+      if (targetScore === null) {
+        const input = prompt('Enter a target score (points) you want to beat or reach:');
+        const num = parseFloat(input);
+        if (!isNaN(num)) {
+          targetScore = num;
+        }
+      }
+    }
+
     startBtn.addEventListener('click', () => {
+      askTargetScore();
       if (intervalId) {
         clearInterval(intervalId);
       }
@@ -656,7 +687,16 @@
       const scoreBox = document.createElement('div');
       scoreBox.className = 'result-score';
       scoreBox.textContent = 'Score: ' + (Number.isInteger(score) ? score : score.toFixed(1));
+
+      // if a target was set and we've reached it, highlight and confetti
+      if (targetScore !== null && score >= targetScore) {
+        scoreBox.classList.add('target-hit');
+        launchConfetti();
+      }
+
       resultsSection.appendChild(scoreBox);
+
+      // helper defined earlier? nothing
 
       // For each problem element (preserve on-page order)
       allProblems.forEach((problemEl, idx) => {
@@ -714,6 +754,19 @@
       });
 
       return {resultsSection, correct, blank, incorrect, score};
+    }
+
+    function launchConfetti() {
+      const colors = ['#ff0','#f0f','#0ff','#0f0','#f00','#00f'];
+      for (let i = 0; i < 200; i++) {
+        const conf = document.createElement('div');
+        conf.className = 'confetti';
+        conf.style.background = colors[Math.floor(Math.random() * colors.length)];
+        conf.style.left = Math.random() * 100 + '%';
+        conf.style.animationDelay = (Math.random() * 2) + 's';
+        document.body.appendChild(conf);
+        setTimeout(() => conf.remove(), 5000);
+      }
     }
 
     submitBtn.addEventListener('click', () => {
