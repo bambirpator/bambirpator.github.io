@@ -13,27 +13,27 @@
     background: #14161b; color: #eceef2; font: 18px/1.4 Rubik, system-ui, sans-serif;
   }
   h1 { margin: 0; font-size: clamp(36px, 8vw, 56px); font-weight: 600; line-height: 1.1; }
-  svg { width: min(300px, 80vw); height: auto; }
+  nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
   a {
-    padding: 15px 34px; border-radius: 4px; background: #f7d51d; color: #17150a;
-    font-size: 21px; font-weight: 600; text-decoration: none;
+    width: 132px; padding: 16px 8px 13px; box-sizing: border-box; border: 1px solid #3a3f4b; border-radius: 6px;
+    background: #1d2027; color: inherit; font-size: 16px; text-align: center; text-decoration: none;
   }
-  a:hover { background: #ffe34d; }
-  a:focus-visible { outline: 2px solid #eceef2; outline-offset: 3px; }
+  a:hover { background: #2a2e38; }
+  a:focus-visible { outline: 2px solid #f7d51d; outline-offset: 3px; }
+  svg { display: block; height: 40px; margin: 0 auto 10px; }
 </style>
 </head>
 <body>
   <h1>Welcome</h1>
-  <!-- All seven pieces, packed as they would land in the game -->
-  <svg viewBox="0 0 300 120" aria-hidden="true">
-    <path fill="#1fd9f2" d="M1 91h28v28h-28zM31 91h28v28h-28zM61 91h28v28h-28zM91 91h28v28h-28z"/>
-    <path fill="#f7d51d" d="M121 61h28v28h-28zM151 61h28v28h-28zM121 91h28v28h-28zM151 91h28v28h-28z"/>
-    <path fill="#a63df0" d="M31 31h28v28h-28zM1 61h28v28h-28zM31 61h28v28h-28zM61 61h28v28h-28z"/>
-    <path fill="#3fd13f" d="M61 1h28v28h-28zM61 31h28v28h-28zM91 31h28v28h-28zM91 61h28v28h-28z"/>
-    <path fill="#ee3030" d="M181 31h28v28h-28zM211 31h28v28h-28zM211 61h28v28h-28zM241 61h28v28h-28z"/>
-    <path fill="#2f55f0" d="M181 61h28v28h-28zM181 91h28v28h-28zM211 91h28v28h-28zM241 91h28v28h-28z"/>
-    <path fill="#f58a1c" d="M241 31h28v28h-28zM271 31h28v28h-28zM271 61h28v28h-28zM271 91h28v28h-28z"/>
-  </svg>
-  <a href="tetris.html">Play Tetris</a>
+  <nav aria-label="Projects">
+    <a href="tetris.html">
+      <svg viewBox="0 0 90 60" aria-hidden="true"><path fill="#a63df0" d="M31 1h28v28h-28zM1 31h28v28h-28zM31 31h28v28h-28zM61 31h28v28h-28z"/></svg>
+      Tetris
+    </a>
+    <a href="aime.html">
+      <svg viewBox="0 0 84 60" fill="none" stroke="#eceef2" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M3 57H81L27 4Z"/><circle cx="33.3" cy="37.5" r="19.5" stroke="#1fd9f2"/></svg>
+      AIME Mock
+    </a>
+  </nav>
 </body>
 </html>
