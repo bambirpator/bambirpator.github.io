@@ -383,7 +383,7 @@ function showMenu(title, text, playLabel) {
   $('menuText').hidden = !text;
   playBtn.textContent = playLabel;
   $('restart').hidden = $('quit').hidden = phase !== 'paused';
-  $('modes').hidden = phase === 'paused';
+  $('modes').hidden = $('home').hidden = phase === 'paused';
   overlay.hidden = false;
 }
 function hideMenu() {
@@ -551,10 +551,21 @@ function preview(type, cx, cy, color = type) {
   const x0 = Math.round(cx * C - w * s / 2), y0 = Math.round(cy * C - h * s / 2);
   for (const [c, r] of cells) block(x0 + c * s, y0 + (r - top) * s, s, color);
 }
-function text(str, x, y, size, color, bold = false, mono = false) {
-  ctx.font = `${bold ? 700 : 400} ${size * C}px ${mono ? 'ui-monospace, Menlo, Consolas, monospace' : 'system-ui, sans-serif'}`;
+function text(str, x, y, size, color, bold = false) {
+  ctx.font = `${bold ? 600 : 400} ${size * C}px Rubik, system-ui, sans-serif`;
   ctx.fillStyle = color;
   ctx.fillText(str, x * C, y * C);
+}
+// Gives every digit the same width so running numbers do not jitter.
+function numberText(str, x, y, size, color) {
+  text('', x, y, size, color, true);
+  const digit = ctx.measureText('0').width;
+  let px = x * C;
+  for (const ch of str) {
+    const w = ctx.measureText(ch).width, slot = /\d/.test(ch) ? digit : w;
+    ctx.fillText(ch, px + (slot - w) / 2, y * C);
+    px += slot;
+  }
 }
 function draw() {
   ctx.clearRect(0, 0, W * C, H * C);
@@ -618,7 +629,7 @@ function draw() {
   stats.forEach(([name, value], i) => {
     const y = TOP + 11.2 + i * 1.95;
     text(name, .3, y, .6, '#a0a6b4');
-    text(String(value), .3, y + .85, String(value).length > 8 ? .7 : .85, '#eceef2', true, true);
+    numberText(String(value), .3, y + .85, String(value).length > 8 ? .75 : .9, '#eceef2');
   });
   if (phase === 'ready') {
     ctx.textAlign = 'center';
@@ -633,6 +644,7 @@ function frame() {
   draw();
   requestAnimationFrame(frame);
 }
+document.fonts.load('600 16px Rubik');
 buildSettings();
 resize();
 requestAnimationFrame(frame);
