@@ -72,7 +72,8 @@ function content(html) {
 const isRight = n => /^\d{1,3}$/.test(state.answers[n] || '') && Number(state.answers[n]) === test.questions[n - 1].a;
 const scoreOf = () => test.questions.filter((_, i) => isRight(i + 1)).length;
 
-function render() {
+// motion: 'forward' or 'back' slides a question in; anything else fades.
+function render(motion) {
   $('where').replaceChildren();
   $('side').replaceChildren();
   $('timer').textContent = '';
@@ -86,6 +87,9 @@ function render() {
   else if (state.phase === 'done') renderResults();
   else renderQuestion();
   tick();
+  main.className = '';
+  void main.offsetWidth; // restarts the animation
+  main.className = 'enter ' + (motion || '');
   scrollTo(0, 0);
 }
 const backLink = () => el('a', { href: '#', textContent: 'All tests' });
@@ -95,7 +99,7 @@ function renderList() {
   main.append(el('h1', { textContent: 'AIME Mock' }), el('div', { id: 'tests' }, ...tests.map(t => {
     const s = load(t.id);
     const note = !s ? 'Not started' : s.phase !== 'done' ? 'In progress' : `Score ${s.score}/15`;
-    return el('a', { className: 'button', href: '#' + t.id }, t.title, el('small', { textContent: note }));
+    return el('a', { className: 'bar', href: '#' + t.id }, el('strong', { textContent: t.title }), el('span', { textContent: note }));
   })));
 }
 function renderIntro() {
@@ -132,7 +136,7 @@ function move(by) {
   if (to < 0 || to >= PARTS[state.phase].length) return;
   state.index = to;
   save();
-  render();
+  render(by > 0 ? 'forward' : 'back');
 }
 $('prev').onclick = () => move(-1);
 $('next').onclick = () => move(1);
@@ -164,15 +168,18 @@ function renderResults() {
   main.append(el('h1', { textContent: test.title }), el('p', { id: 'score', textContent: `${score}/15` }));
   test.questions.forEach((question, i) => {
     const n = i + 1, ok = isRight(n), id = 'solution' + n;
-    const solution = el('div', { id, className: 'solution', hidden: true });
+    const body = el('div'), solution = el('div', { id, className: 'solution' }, body);
     const toggle = el('button', { textContent: 'View Solution' });
     toggle.setAttribute('aria-expanded', 'false');
     toggle.setAttribute('aria-controls', id);
     toggle.onclick = () => {
-      if (!solution.firstChild) solution.append(content(question.s));
-      solution.hidden = !solution.hidden;
-      toggle.textContent = solution.hidden ? 'View Solution' : 'Hide Solution';
-      toggle.setAttribute('aria-expanded', String(!solution.hidden));
+      if (!body.firstChild) {
+        body.append(content(question.s));
+        void solution.offsetHeight; // lay out closed first, so opening animates
+      }
+      const open = solution.classList.toggle('open');
+      toggle.textContent = open ? 'Hide Solution' : 'View Solution';
+      toggle.setAttribute('aria-expanded', String(open));
     };
     main.append(el('section', { className: 'result' + (ok ? ' right' : '') },
       el('div', { className: 'head' }, el('h2', { textContent: `Question ${n}` }), el('span', { className: 'mark', textContent: ok ? '✓ 1/1' : '✗ 0/1' })),
@@ -191,6 +198,18 @@ function renderResults() {
     },
   })));
 }
+
+// ---------- Dark mode: follows the device until the button is used ----------
+const root = document.documentElement;
+function setTheme(theme) {
+  root.dataset.theme = theme;
+  $('theme').setAttribute('aria-pressed', String(theme === 'dark'));
+}
+setTheme(root.dataset.theme);
+$('theme').onclick = () => {
+  setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark');
+  try { localStorage.setItem('aime.theme', root.dataset.theme); } catch { /* storage unavailable */ }
+};
 
 // ---------- Routing: aime.html#<test id> ----------
 async function getJSON(path) {
