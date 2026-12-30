@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tetris</title>
+<style>
+  @font-face { font-family: Rubik; src: url(fonts/rubik.woff2) format('woff2'); font-weight: 300 900; font-display: swap; }
+  :root {
+    color-scheme: dark;
+    --bg: #14161b; --panel: #1d2027; --line: #3a3f4b;
+    --text: #eceef2; --muted: #a0a6b4; --accent: #f7d51d;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg); color: var(--text); font: 16px/1.4 Rubik, system-ui, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; overflow: hidden; overscroll-behavior: none;
+  }
+  #stage { position: relative; line-height: 0; }
+  #overlay {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    line-height: 1.4; background: rgb(20 22 27 / .72);
+  }
+  #menu {
+    width: min(320px, 92vw); padding: 22px; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 6px; display: grid; gap: 14px;
+  }
+  h1 { margin: 0; font-size: 28px; line-height: 1.15; }
+  #menuText { margin: -6px 0 0; color: var(--muted); white-space: pre-line; }
+  button {
+    font: inherit; color: var(--text); background: #2a2e38; border: 1px solid var(--line);
+    border-radius: 4px; padding: 9px 12px; cursor: pointer;
+  }
+  button:hover { background: #353a46; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #17150a; font-weight: 700; font-size: 19px; padding: 13px; }
+  button.primary:hover { background: #ffe34d; }
+  #home { justify-self: center; color: var(--muted); }
+  #home:hover { color: var(--text); }
+  fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+  #modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #modes label { position: relative; cursor: pointer; }
+  #modes input { position: absolute; opacity: 0; inset: 0; }
+  #modes span { display: block; padding: 8px; text-align: center; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); }
+  #modes input:checked + span { border-color: var(--accent); color: var(--text); }
+  #modes input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  dialog {
+    width: min(560px, 94vw); max-height: 90dvh; padding: 0; color: var(--text);
+    background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+  }
+  dialog::backdrop { background: rgb(0 0 0 / .6); }
+  .bar { position: sticky; top: 0; background: var(--panel); display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 14px 20px; border-bottom: 1px solid var(--line); z-index: 1; }
+  .bar.foot { top: auto; bottom: 0; border: 0; border-top: 1px solid var(--line); }
+  .bar h2 { margin: 0; font-size: 20px; }
+  .body { padding: 4px 20px 16px; }
+  .body h3 { font-size: 16px; margin: 18px 0 6px; }
+  .row { display: grid; grid-template-columns: 1fr 150px 62px; gap: 12px; align-items: center; padding: 6px 0; }
+  .row small { display: block; color: var(--muted); font-size: 13px; }
+  .row output { text-align: right; font-variant-numeric: tabular-nums; }
+  .row select { grid-column: 2 / 4; font: inherit; padding: 6px; background: #2a2e38; color: var(--text); border: 1px solid var(--line); border-radius: 4px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .bind { display: grid; grid-template-columns: 1fr 112px 112px; gap: 8px; align-items: center; padding: 4px 0; }
+  .bind button { padding: 7px 4px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bind button.listening { border-color: var(--accent); color: var(--accent); }
+  @media (max-width: 480px) {
+    .row { grid-template-columns: 1fr 100px 54px; gap: 8px; }
+    .bind { grid-template-columns: 1fr 88px 88px; }
+  }
+
+  #touch { display: none; width: min(100vw, 520px); padding: 0 8px; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  #touch button { height: 52px; padding: 0; font-size: 15px; touch-action: none; user-select: none; -webkit-user-select: none; }
+  @media (pointer: coarse) { #touch { display: grid; } }
+</style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game" aria-label="Tetris playfield"></canvas>
+    <div id="overlay">
+      <div id="menu">
+        <h1 id="menuTitle">Tetris</h1>
+        <p id="menuText" hidden></p>
+        <button id="play" class="primary">Play</button>
+        <button id="restart" hidden>Restart</button>
+        <fieldset id="modes" aria-label="Mode">
+          <label><input type="radio" name="mode" value="marathon"><span>Marathon</span></label>
+          <label><input type="radio" name="mode" value="sprint"><span>40 lines</span></label>
+          <label><input type="radio" name="mode" value="blitz"><span>2-min blitz</span></label>
+          <label><input type="radio" name="mode" value="zen"><span>Zen</span></label>
+        </fieldset>
+        <button id="quit" hidden>Quit to menu</button>
+        <button id="openSettings">Settings and controls</button>
+        <a id="home" href="index.html">Home</a>
+      </div>
+    </div>
+  </div>
+
+  <div id="touch">
+    <button data-act="hold">Hold</button><button data-act="ccw">↺</button><button data-act="r180">180</button><button data-act="cw">↻</button>
+    <button data-act="left">←</button><button data-act="right">→</button><button data-act="soft">Soft</button><button data-act="hard">Drop</button>
+    <button data-act="pause" style="grid-column: 1 / -1; height: 36px">Pause</button>
+  </div>
+
+  <dialog id="settings" aria-labelledby="setTitle">
+    <div class="bar"><h2 id="setTitle">Settings</h2><button id="closeSettings">Done</button></div>
+    <div class="body">
+      <h3>Handling</h3><div id="handling"></div>
+      <h3>Game</h3><div id="gameplay"></div>
+      <h3>Controls</h3><div id="binds"></div>
+    </div>
+    <div class="bar foot"><button id="resetSettings">Reset to defaults</button></div>
+  </dialog>
+  <script src="tetris.js"></script>
+</body>
+</html>
