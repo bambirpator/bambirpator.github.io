@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AIME Mock</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<style>
+  /* Tinos matches Times New Roman's widths, for devices that lack it. */
+  @font-face { font-family: Tinos; src: url(fonts/tinos-latin-400-normal.woff2) format('woff2'); font-display: swap; }
+  @font-face { font-family: Tinos; src: url(fonts/tinos-latin-700-normal.woff2) format('woff2'); font-weight: 700; font-display: swap; }
+  @font-face { font-family: Tinos; src: url(fonts/tinos-latin-400-italic.woff2) format('woff2'); font-style: italic; font-display: swap; }
+  :root { color-scheme: light; --line: #b9bec8; --muted: #555c69; --ink: #14161b; --right: #1b7f3b; --wrong: #c22525; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: #fff; color: var(--ink); font: 20px/1.5 'Times New Roman', Tinos, Times, serif; }
+  header {
+    position: sticky; top: 0; z-index: 2; min-height: 60px; padding: 8px 20px; background: #fff; border-bottom: 1px solid var(--line);
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px;
+  }
+  header > :last-child { justify-self: end; }
+  #timer { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  #timer.low { color: var(--wrong); }
+  main { max-width: 760px; margin: 0 auto; padding: 32px 20px 110px; }
+  h1 { font-size: 34px; line-height: 1.2; margin: 0 0 16px; }
+  h2 { font-size: 24px; margin: 0; }
+  a { color: inherit; }
+  button, .button {
+    font: inherit; font-size: 18px; color: var(--ink); background: #fff; border: 1px solid #7b8291; border-radius: 4px;
+    padding: 7px 16px; cursor: pointer; text-decoration: none; display: inline-block;
+  }
+  button:hover, .button:hover { background: #eef0f4; }
+  button:disabled { opacity: .35; cursor: default; background: #fff; }
+  button.primary { background: var(--ink); color: #fff; }
+  button.primary:hover { background: #363b46; }
+  :focus-visible { outline: 2px solid #1c62c9; outline-offset: 2px; }
+  #tests { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 12px; }
+  #tests a { padding: 18px 16px; font-size: 21px; }
+  #tests small { display: block; font-size: 16px; color: var(--muted); }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+  .content { overflow-wrap: break-word; }
+  .content p { margin: 0 0 .8em; }
+  .content img, .content figure svg { max-width: 100%; height: auto; }
+  .content figcaption { font-size: 17px; margin-top: 8px; }
+  .content ul { margin: 0 0 .8em; padding-left: 1.3em; }
+  .content figure { display: block; margin: 18px auto; text-align: center; }
+  .content .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+  .katex { font-size: 1.08em; }
+  .answer { display: flex; align-items: center; gap: 12px; margin-top: 28px; }
+  .answer input { font: inherit; font-size: 26px; width: 88px; padding: 4px 8px; text-align: center; letter-spacing: 2px; border: 1px solid #7b8291; border-radius: 4px; }
+  #arrows { position: fixed; right: 24px; bottom: 24px; display: flex; gap: 8px; }
+  #arrows button { width: 58px; height: 52px; padding: 0; display: grid; place-items: center; }
+  .result { border: 3px solid var(--wrong); border-radius: 6px; padding: 18px 20px; margin-top: 22px; }
+  .result.right { border-color: var(--right); }
+  .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .mark { color: var(--wrong); font-size: 24px; font-weight: 700; }
+  .right .mark { color: var(--right); }
+  .yours { margin: 16px 0 12px; }
+  .solution { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+  @media (max-width: 480px) {
+    main { padding-left: 12px; padding-right: 12px; }
+    .result { padding: 14px 12px; }
+  }
+  #score { font-size: 46px; font-weight: 700; line-height: 1.1; margin: 0; }
+  dialog { border: 1px solid #7b8291; border-radius: 6px; padding: 24px; max-width: min(440px, 92vw); font: inherit; }
+  dialog::backdrop { background: rgb(0 0 0 / .4); }
+  dialog p { margin: 10px 0 0; }
+</style>
+</head>
+<body>
+  <header>
+    <div id="where"></div>
+    <div id="timer" role="timer"></div>
+    <div id="side"></div>
+  </header>
+  <main id="main" tabindex="-1" style="outline: none"></main>
+  <div id="arrows" hidden>
+    <button id="prev" aria-label="Previous question"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button>
+    <button id="next" aria-label="Next question"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
+  </div>
+  <dialog id="confirm" aria-labelledby="confirmTitle">
+    <h2 id="confirmTitle"></h2>
+    <p id="confirmText"></p>
+    <div class="actions"><button id="confirmYes" class="primary"></button><button id="confirmNo">Keep working</button></div>
+  </dialog>
+  <script src="vendor/katex/katex.min.js"></script>
+  <script src="vendor/katex/auto-render.min.js"></script>
+  <script src="aime.js"></script>
+</body>
+</html>
