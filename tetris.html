@@ -609,14 +609,14 @@ const FULL = (1 << COLS) - 1, BOT_ROWS = 26, KEY_TIME = 32;
 // worry: the height, with half of what is about to land, at which it starts to dig itself out.
 // book: how often it plays an opener.
 const RANKS = {
-  'A-': { speed: 1.14, heat: .62, aim: .65, bite: 0, ahead: 0, trust: 0, leave: 5.2, worry: 19, book: .15 },
-  'A': { speed: 1.19, heat: .48, aim: .85, bite: 0, ahead: 0, trust: 0, leave: 7.5, worry: 19, book: .25 },
-  'A+': { speed: 1.265, heat: .4, aim: 1.1, bite: 0, ahead: 0, trust: 0, leave: 8, worry: 18.5, book: .35 },
-  'S-': { speed: 1.395, heat: .31, aim: 1.25, bite: 0, ahead: 0, trust: 0, leave: 7.8, worry: 18.5, book: .5 },
-  'S': { speed: 1.47, heat: .33, aim: 1.3, bite: .1, ahead: 2, trust: .3, leave: 11, worry: 18.5, book: .65 },
-  'S+': { speed: 1.62, heat: .29, aim: 1.55, bite: .35, ahead: 2, trust: .45, leave: 8, worry: 18, book: .8 },
-  'SS': { speed: 1.82, heat: .14, aim: 1.7, bite: .7, ahead: 3, trust: .6, leave: 9, worry: 16.5, book: 1 },
-  'U': { speed: 2.26, heat: .08, aim: 1.5, bite: 1.1, ahead: 8, trust: .7, leave: 2.2, worry: 16, book: 1 },
+  'A-': { speed: 1.14, heat: .58, aim: .68, bite: 0, ahead: 0, trust: 0, leave: 6, worry: 18, book: .15 },
+  'A': { speed: 1.19, heat: .48, aim: .85, bite: 0, ahead: 0, trust: 0, leave: 7.5, worry: 18, book: .25 },
+  'A+': { speed: 1.265, heat: .4, aim: 1.1, bite: 0, ahead: 0, trust: 0, leave: 8, worry: 18, book: .35 },
+  'S-': { speed: 1.395, heat: .35, aim: 1.18, bite: 0, ahead: 0, trust: 0, leave: 8.5, worry: 17.5, book: .5 },
+  'S': { speed: 1.47, heat: .33, aim: 1.3, bite: .2, ahead: 2, trust: .3, leave: 10, worry: 17.5, book: .65 },
+  'S+': { speed: 1.62, heat: .29, aim: 1.55, bite: .35, ahead: 2, trust: .45, leave: 8, worry: 17, book: .8 },
+  'SS': { speed: 1.82, heat: .13, aim: 1.7, bite: .7, ahead: 3, trust: .6, leave: 8, worry: 16.5, book: 1 },
+  'U': { speed: 2.26, heat: .08, aim: 1.5, bite: 1.1, ahead: 8, trust: .7, leave: 2.6, worry: 16, book: 1 },
 };
 const botOf = rank => ({ rank, ...RANKS[rank], book: Math.random() < RANKS[rank].book ? {} : { over: true } });
 // The opener, and the first two bags without one, are played this much faster than the rank's average.
@@ -859,7 +859,7 @@ function choose(options) {
 // One placement at a time says little about where a player is heading, so whole games came out
 // with too few quads and T-spins. RANKS.SS.heat and these nudges were set so that full games match the replays.
 // To redo this with other replays, see tetrio-bot/tools/league/README.md.
-const PLAN = { small: .5, quad: 2, tspin: 1.6, slot: .4, ready: .3, wasteT: .4, until: 12, focus: .2, odd: 6, dig: .9, lid: .6, dive: .6 };
+const PLAN = { small: .5, quad: 2, tspin: 1.6, slot: .4, ready: .3, wasteT: .4, until: 12, focus: .2, odd: 6, dig: .9, lid: .6, dive: .6, still: .35 };
 // Overhangs that look odd: over two columns, or a T-spin slot roofed with a T, a flat I or an
 // upside-down L or J. People rarely do the others in the replays, but they do use upside-down
 // L and J pieces; those are avoided here by choice, not to match the replays.
@@ -879,7 +879,7 @@ function intent(was, now, n, spin, piece, attack, breaks, dug, odd, incoming, co
   return g.bot.aim * (calm * ((n && n < 3 && !spin ? -PLAN.small : 0) + PLAN.slot * (now.slots - was.slots) + PLAN.ready * (now.open4 - was.open4)
     - (piece === 'T' && !(spin && n) ? PLAN.wasteT : 0)) + (n === 4 ? PLAN.quad : 0) + (spin === 2 && n ? PLAN.tspin * n : 0))
     + g.bot.bite * (attack - (n && !spin && n < 4 ? 1 : 0) - (breaks ? 1.5 : 0)) - PLAN.odd * odd
-    + (danger * PLAN.dig - (1 - danger) * g.bot.leave * (piece === 'I' && dug > 1 ? PLAN.dive * calm : Math.max(calm, .5))) * dug - danger * PLAN.lid * covers;
+    + (danger * PLAN.dig - (1 - danger) * g.bot.leave * (piece === 'I' && dug > 1 ? PLAN.dive * calm : Math.max(calm, PLAN.still))) * dug - danger * PLAN.lid * covers;
 }
 
 // ---------- Openers ----------
