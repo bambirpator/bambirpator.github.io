@@ -10,7 +10,7 @@ import torch
 from tetrisbot import dataset as D
 from tetrisbot import evaluate, style
 from tetrisbot.bot import ImitationBot, play, read_state
-from tetrisbot.model import Batcher, CandidateModel, DirectModel, group_log_softmax, placement_log_probs
+from tetrisbot.model import Batcher, CandidateModel, DirectModel, group_log_softmax, load_checkpoint, placement_log_probs
 from tetrisbot.policies import RandomPolicy, live_batcher
 from tetrisbot.replay_parser import parse
 from tetrisbot.state_encoder import BOARD_FEATURES, board_features, rows_to_masks
@@ -42,6 +42,8 @@ def run(ds, tmp_path_factory):
                           train=SimpleNamespace(seed=1, epochs=2, patience=2, batch_size=32, learning_rate=2e-3,
                                                 weight_decay=.01, max_candidates=8))
     train_all(ds, cfg, out, log=lambda *_: None)
+    cfg.train.epochs = 15  # timing is quick to train, and an untrained pace is far too slow to play
+    train_all(ds, cfg, out, log=lambda *_: None, only={"timing"})
     return out
 
 
@@ -145,6 +147,13 @@ def test_bot_handles_a_new_position_and_plays(run):
     late = [p.frame - p.spawn_frame - d.total_frames for p, d in zip(timed, log)]
     assert np.median(late) < 1.5  # keys go out when the timing model asked, not later
     assert game["pieces"] > 10 and game["plans_missed"] <= game["pieces"] * .1
+
+
+def test_outdated_checkpoints_are_explained(run, tmp_path):
+    old = torch.load(run / "timing.pt", weights_only=True)
+    torch.save({**old, "layout": [1]}, tmp_path / "timing.pt")
+    with pytest.raises(ValueError, match="train again"):
+        load_checkpoint(tmp_path / "timing.pt")
 
 
 @pytest.mark.parametrize("change, message", [({"board": ["XXX"]}, "10 characters"), ({"current": "q"}, "pieces must be"),

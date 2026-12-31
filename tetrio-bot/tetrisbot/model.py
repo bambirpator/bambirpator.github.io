@@ -25,6 +25,8 @@ from .state_encoder import (BOARD_FEATURES, BOARD_ROWS, CONTEXT, CONTEXT_SCALE, 
 from .tetris_engine import COLS
 
 GRID = 4 * BOARD_ROWS * COLS
+# Checkpoints carry this; raise the first number whenever a network changes shape.
+LAYOUT = [2, len(BOARD_FEATURES), len(CONTEXT), len(PLACEMENT_FEATURES)]
 TIME_EDGES = np.concatenate([[0], np.geomspace(1, 600, 32)])  # frames; the last bin is open-ended
 
 
@@ -260,15 +262,15 @@ def placement_loss(model: nn.Module, b: dict) -> tuple[torch.Tensor, torch.Tenso
 def save_checkpoint(path: Path, model: nn.Module, settings: dict, info: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     torch.save({"kind": model.kind, "settings": settings, "weights": model.state_dict(), "info": info,
-                "layout": [len(BOARD_FEATURES), len(CONTEXT), len(PLACEMENT_FEATURES)]}, path)
+                "layout": LAYOUT}, path)
 
 
 def load_checkpoint(path: Path) -> tuple[nn.Module, dict]:
     if not Path(path).exists():
         raise FileNotFoundError(f"no checkpoint at {path}; run: python -m tetrisbot train")
     c = torch.load(path, weights_only=True)
-    if c["layout"] != [len(BOARD_FEATURES), len(CONTEXT), len(PLACEMENT_FEATURES)]:
-        raise ValueError(f"{path} was trained with a different input layout; train again")
+    if c["layout"] != LAYOUT:
+        raise ValueError(f"{path} was trained by another version of the models; train again")
     model = KINDS[c["kind"]](**c["settings"])
     model.load_state_dict(c["weights"])
     return model.eval(), c["info"]
