@@ -365,6 +365,7 @@ function renderResults() {
 // A question counts as right only if the first answer given was right.
 const TRAINING = 'training';
 const accuracyText = d => d.total ? `Accuracy ${Math.round(100 * d.right / d.total)}% (${d.right}/${d.total})` : 'Accuracy –';
+const newDrill = () => ({ seen: [], right: 0, total: 0 });
 const saveDrill = () => store(TRAINING, drill);
 
 function nextTraining() {
@@ -380,7 +381,7 @@ function nextTraining() {
   saveDrill();
 }
 function openTraining() {
-  drill = load(TRAINING) || { seen: [], right: 0, total: 0 };
+  drill = load(TRAINING) || newDrill();
   if (!pool[drill.n - 1]) nextTraining();
 }
 function renderTraining() {
@@ -399,9 +400,20 @@ function renderTraining() {
   const actions = el('div', { className: 'actions' });
   const solution = el('div', { className: 'actions', style: 'display: block' });
 
+  const reset = el('button', {
+    textContent: 'Reset training',
+    onclick: () => {
+      if (!confirm('Reset training? Your accuracy will be erased and all questions can come up again.')) return;
+      drill = newDrill();
+      nextTraining();
+      render();
+    },
+  });
+
   function update() {
     const correct = String(question.a).padStart(3, '0');
     accuracy.textContent = accuracyText(drill);
+    reset.hidden = !drill.total;
     input.disabled = check.disabled = !!drill.outcome;
     feedback.classList.toggle('right', drill.outcome === 'right');
     if (!drill.outcome) return actions.replaceChildren(giveUp);
@@ -438,6 +450,7 @@ function renderTraining() {
     el('h1', { textContent: `Problem ${drill.n}` }),
     el('p', { className: 'note', textContent: `${question.topic}, difficulty ${question.difficulty}` }),
     content(question.q), form, feedback, actions, solution,
+    el('div', { className: 'actions' }, reset),
   );
   update();
 }
