@@ -14,4 +14,12 @@ To compare full bot games with the people in the replays:
 node tools/league/compare.js ../tetris.html work 8
 ```
 
-`HEAT` and `PLAN` were set by hand from that comparison. The current weights come from 2 replays: 3,732 placements by three SS-rank players, pooled, so this is not any one player's style.
+`RANKS.SS` and `PLAN` were set by hand from that comparison. The current weights come from 2 replays: 3,732 placements by three SS-rank players, pooled, so this is not any one player's style.
+
+## Ranks
+
+`RANKS` in `tetris.html` turns the SS-rank model into bots from A- to U. Only the SS model comes from replays; the other ranks are estimates, set by hand until equal bots playing each other come close to TETR.IO's published averages for that rank (`RANK_AVERAGES`, from `https://ch.tetr.io/api/labs/league_ranks`). To check them:
+
+    node tools/league/ranks.js ../tetris.html 100
+
+Give it a minute or two: with about 10 games per rank, APM still moves by several percent between runs.
