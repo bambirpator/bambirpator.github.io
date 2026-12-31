@@ -1,0 +1,354 @@
+{
+ "questions": [
+  {
+   "topic": "Combinatorics",
+   "difficulty": 5,
+   "q": "<p>Find the number of ordered pairs $(A,B)$ of subsets of $\\{1,2,3,4,5,6\\}$ such that $A\\cup B$ has exactly twice as many elements as $A\\cap B$. (The empty set is a subset.)</p>",
+   "a": 581,
+   "s": "<p>Let $A\\cap B$ have $k$ elements, so $A\\cup B$ has $2k$ with $0\\le k\\le3$. Choose the union in $\\binom6{2k}$ ways and the intersection inside it in $\\binom{2k}k$ ways. Each of the other $k$ elements of the union is in exactly one of the two sets, which gives $2^k$ choices. The total is \\[1+\\binom62\\binom21\\cdot2+\\binom64\\binom42\\cdot4+\\binom66\\binom63\\cdot8=1+60+360+160=581.\\]</p>"
+  },
+  {
+   "topic": "Algebra",
+   "difficulty": 5,
+   "q": "<p>Find the number of ordered pairs $(m,n)$ of positive integers, each at most $1000$, such that \\[(1+i)^m=\\left(\\sqrt3-i\\right)^n,\\] where $i^2=-1$.</p>",
+   "a": 166,
+   "s": "<p>The absolute values are $2^{m/2}$ and $2^n$, so $m=2n$. The angle of $1+i$ is $45^\\circ$ and that of $\\sqrt3-i$ is $-30^\\circ$. So $45m-(-30n)=90n+30n=120n$ must be a multiple of $360$, which means $3\\mid n$. Since $m=2n\\le1000$, we need $n\\le500$, and there are $\\left\\lfloor\\frac{500}3\\right\\rfloor=166$ multiples of $3$.</p>"
+  },
+  {
+   "topic": "Number theory",
+   "difficulty": 5,
+   "q": "<p>Find the number of positive integers $n\\le1001$ for which the remainder when $n$ is divided by $7$ is less than the remainder when $n$ is divided by $11$.</p>",
+   "a": 637,
+   "s": "<p>By the Chinese remainder theorem, each pair $(r,s)$ with $0\\le r\\le6$ and $0\\le s\\le10$ occurs exactly once among any $77$ consecutive integers. For given $r$, the condition $s&gt;r$ leaves $10-r$ values. So each block of $77$ has $10+9+8+7+6+5+4=49$ such integers. Since $1001=13\\cdot77$, the answer is $13\\cdot49=637$.</p>"
+  },
+  {
+   "topic": "Geometry",
+   "difficulty": 5,
+   "q": "<p>Rectangle $ABCD$ has sides of lengths $6$ and $7$. A circle passes through $A$ and is tangent to the two sides of the rectangle that do not contain $A$. The radius of the circle is $a-b\\sqrt c$, where $a$, $b$, and $c$ are positive integers and $c$ is not divisible by the square of any prime. Find $a+b+c$.</p>",
+   "a": 36,
+   "s": "<p>Let $r$ be the radius. The center is at distance $r$ from the two sides through $C$, so its distances from the two sides through $A$ are $|6-r|$ and $|7-r|$. Its distance from $A$ is $r$, so \\[(6-r)^2+(7-r)^2=r^2,\\qquad r^2-26r+85=0,\\qquad r=13\\pm2\\sqrt{21}.\\] The larger value, about $22$, would put the points of tangency outside the sides. So $r=13-2\\sqrt{21}\\approx3.8$, and $a+b+c=13+2+21=36$.</p>"
+  },
+  {
+   "topic": "Combinatorics",
+   "difficulty": 5,
+   "q": "<p>Find the number of five-element subsets of $\\{1,2,3,\\ldots,20\\}$ with the following property: when the elements are listed in increasing order, the first, third, and fifth are odd, and the second and fourth are even.</p>",
+   "a": 792,
+   "s": "<p>Let the elements be $a_1&lt;a_2&lt;\\cdots&lt;a_5$. The condition says that $a_i-i$ is even for each $i$. Put $a_i=i+2c_i$. Then $a_i&lt;a_{i+1}$ becomes $2c_i&lt;2c_{i+1}+1$, that is, $c_i\\le c_{i+1}$. Also $c_1\\ge0$, and $a_5\\le20$ gives $c_5\\le7$. So we count lists $0\\le c_1\\le c_2\\le\\cdots\\le c_5\\le7$. There are $\\binom{8+5-1}5=\\binom{12}5=792$.</p>"
+  },
+  {
+   "topic": "Algebra",
+   "difficulty": 5,
+   "q": "<p>Positive real numbers $a$, $b$, and $c$ satisfy $a+b+c=36$. Find the least possible value of \\[\\sqrt{a^2+16}+\\sqrt{b^2+25}+\\sqrt{c^2+36}.\\]</p>",
+   "a": 39,
+   "s": "<p>Place three right triangles end to end like a staircase, with horizontal legs $a,b,c$ and vertical legs $4,5,6$. The expression is the length of the path along the three hypotenuses. The path goes $36$ units across and $15$ units up in total, so its length is at least $\\sqrt{36^2+15^2}=39$. Equality holds when the path is straight, that is, $\\frac a4=\\frac b5=\\frac c6=\\frac{36}{15}$. The least value is $39$. (Three equal numbers $a=b=c=12$ give about $39.07$.)</p>"
+  },
+  {
+   "topic": "Number theory",
+   "difficulty": 5,
+   "q": "<p>The decimal expansion of $\\frac1n$ is called <em>purely repeating with period $k$</em> if it consists of a block of $k$ digits, starting right after the decimal point, that repeats forever, and no shorter block works. Find the number of positive integers $n&gt;1$ for which $\\frac1n$ is purely repeating with period $6$.</p>",
+   "a": 53,
+   "s": "<p>A block of $k$ digits repeats from the start exactly when $\\frac1n=\\frac{B}{10^k-1}$ for an integer $B$, that is, when $n\\mid10^k-1$. The least such $k$ divides every other one. So we need $n\\mid999999$, but $n\\nmid999$ and $n\\nmid99$ (this also excludes period $1$).</p><p>We have $999999=3^3\\cdot7\\cdot11\\cdot13\\cdot37$, with $64$ divisors. Next, $999=3^3\\cdot37$ has $8$ divisors, $99=3^2\\cdot11$ has $6$, and their common divisors are those of $9$, which are $3$. So $8+6-3=11$ divisors are excluded, and the answer is $64-11=53$.</p>"
+  },
+  {
+   "topic": "Geometry",
+   "difficulty": 5,
+   "q": "<p>In right triangle $ABC$ with right angle at $C$, let $D$ be the foot of the altitude from $C$. The inscribed circles of triangles $ACD$ and $BCD$ have radii $6$ and $8$. Find the area of triangle $ABC$.</p>",
+   "a": 600,
+   "s": "<p>Triangles $ACD$, $CBD$, and $ABC$ are similar, with hypotenuses $AC$, $BC$, and $AB$. So their inradii are proportional to these lengths. Since $AC^2+BC^2=AB^2$, the inradius $r$ of $ABC$ satisfies $r^2=6^2+8^2$, so $r=10$, and $AC:BC:AB=6:8:10$. A triangle with sides $3,4,5$ has inradius $1$. So $ABC$ has sides $30,40,50$ and area $600$.</p>"
+  },
+  {
+   "topic": "Combinatorics",
+   "difficulty": 5,
+   "q": "<p>Ten beads, numbered $1$ through $10$ in order, are arranged in a circle. Each bead is to be painted red, white, or blue so that no two neighboring beads have the same color and exactly three beads are red. Find the number of ways to do this.</p>",
+   "a": 400,
+   "s": "<p><em>Red beads.</em> Choose three beads, no two neighboring. If bead $1$ is red, the other two are chosen from beads $3$ to $9$, not neighboring, in $\\binom62=15$ ways. By symmetry each bead is red in $15$ choices, and each choice has three red beads, so there are $\\frac{10\\cdot15}3=50$ choices.</p><p><em>Other beads.</em> The red beads leave three nonempty arcs. In each arc white and blue alternate, so its first bead decides everything: $2$ ways. The answer is $50\\cdot2^3=400$.</p>"
+  },
+  {
+   "topic": "Algebra",
+   "difficulty": 5,
+   "q": "<p>Find the number of positive integers $n\\le1000$ for which $\\sqrt n-\\lfloor\\sqrt n\\rfloor&lt;\\frac1{10}$, where $\\lfloor x\\rfloor$ is the greatest integer less than or equal to $x$.</p>",
+   "a": 118,
+   "s": "<p>Let $m=\\lfloor\\sqrt n\\rfloor$ and $n=m^2+j$ with $j\\ge0$. The condition is $m^2+j&lt;\\left(m+\\frac1{10}\\right)^2$, that is, $j&lt;\\frac m5+\\frac1{100}$. Since $\\frac m5$ is a multiple of $\\frac15$, this means $j\\le\\left\\lfloor\\frac m5\\right\\rfloor$. So each $m$ gives $\\left\\lfloor\\frac m5\\right\\rfloor+1$ values of $n$.</p><p>Here $m$ goes from $1$ to $31$, and for $m=31$ the values $961,\\ldots,967$ are at most $1000$. The sum of $\\left\\lfloor\\frac m5\\right\\rfloor$ is $5(1+2+3+4+5)+2\\cdot6=87$. The answer is $87+31=118$.</p>"
+  },
+  {
+   "topic": "Number theory",
+   "difficulty": 5,
+   "q": "<p>A positive integer $n$ has exactly three digits when it is written in base $6$. If the same three digits, in the same order, are read as a number in base $9$, the value is $2n$. Find the sum of all such $n$.</p>",
+   "a": 210,
+   "s": "<p>Let the digits be $a,b,c$ from $0$ to $5$ with $a\\ge1$. Then $81a+9b+c=2(36a+6b+c)$, which simplifies to $9a=3b+c$. So $c$ is a multiple of $3$.</p><p>If $c=0$, then $b=3a$, so $a=1$, $b=3$. If $c=3$, then $b=3a-1$, so $(a,b)=(1,2)$ or $(2,5)$. The numbers are $36+18=54$, $36+12+3=51$, and $72+30+3=105$. Their sum is $210$.</p>"
+  },
+  {
+   "topic": "Geometry",
+   "difficulty": 5,
+   "q": "<p>A cone has a base of radius $6$ and height $8$. A sphere is placed inside the cone, tangent to the base and to the side. A second, smaller sphere is placed above it, tangent to the first sphere and to the side of the cone. A third is placed above the second in the same way, and so on forever. The total volume of all the spheres is $\\frac mn\\pi$, where $m$ and $n$ are relatively prime positive integers. Find $m+n$.</p>",
+   "a": 263,
+   "s": "<p>A cross section through the axis is a triangle with base $12$ and sides $10$, since $\\sqrt{6^2+8^2}=10$. Its area is $48$ and its semiperimeter is $16$, so the first sphere has radius $3$.</p><p>The plane that touches the first sphere from above, parallel to the base, cuts off a similar cone of height $8-6=2$. The second sphere is the first sphere of this smaller cone, so all lengths shrink by the factor $\\frac14$ and volumes by $\\frac1{64}$. This repeats. The total volume is \\[\\frac43\\pi\\cdot27\\cdot\\frac1{1-\\frac1{64}}=36\\pi\\cdot\\frac{64}{63}=\\frac{256}7\\pi,\\] and $m+n=263$.</p>"
+  },
+  {
+   "topic": "Combinatorics",
+   "difficulty": 5,
+   "q": "<p>Four boys and four girls stand in a row in random order. The probability that every boy stands next to at least one girl is $\\frac mn$, where $m$ and $n$ are relatively prime positive integers. Find $m+n$.</p>",
+   "a": 48,
+   "s": "<p>Only the pattern of boys and girls matters, and all $\\binom84=70$ patterns are equally likely. The four girls create five gaps: one at each end and three between girls.</p><p>A gap between two girls may hold at most $2$ boys, since a third boy would have boys on both sides. A gap at an end may hold at most $1$ boy, since the outer boy of two would have only a boy next to him. So we count solutions of $e_1+g_1+g_2+g_3+e_2=4$ with $e_i\\le1$ and $g_i\\le2$.</p><p>The number of ways for $g_1+g_2+g_3$ to be $4$, $3$, $2$ is $6$, $7$, $6$. (For $4$: $2,2,0$ in $3$ orders and $2,1,1$ in $3$. For $3$: $1,1,1$ and $2,1,0$ in $6$. For $2$: $2,0,0$ and $1,1,0$ in $3$ each.) These go with $e_1+e_2=0,1,2$, which have $1,2,1$ solutions. The total is $6+14+6=26$, and the probability is $\\frac{26}{70}=\\frac{13}{35}$. So $m+n=48$.</p>"
+  },
+  {
+   "topic": "Algebra",
+   "difficulty": 5,
+   "q": "<p>Find the number of points $(x,y)$ on the circle $x^2+y^2=400$ for which $|x|+|y|$ is an integer.</p>",
+   "a": 68,
+   "s": "<p>Let $s=|x|+|y|$. Then $s^2=400+2|xy|$, and $0\\le2|xy|\\le x^2+y^2=400$. So $20\\le s\\le20\\sqrt2\\approx28.3$, and $s$ is one of $20,21,\\ldots,28$.</p><p>If $s=20$, then $xy=0$, which gives the $4$ points on the axes. If $21\\le s\\le28$, then $|x|$ and $|y|$ have sum $s$ and product $\\frac{s^2-400}2&gt;0$, and they are different because $s^2&lt;800$. So there are $2$ orders and $4$ choices of signs, which is $8$ points. The total is $4+8\\cdot8=68$.</p>"
+  },
+  {
+   "topic": "Number theory",
+   "difficulty": 5,
+   "q": "<p>Find the number of ordered pairs $(a,b)$ of positive integers, each at most $210$, for which $ab-a-b$ is divisible by $30$.</p>",
+   "a": 392,
+   "s": "<p>Add $1$: the condition is $(a-1)(b-1)\\equiv1\\pmod{30}$. This says that $a-1$ and $b-1$ are inverses of each other modulo $30$. An inverse exists exactly for the remainders relatively prime to $30$, which are $1$, $7$, $11$, $13$, $17$, $19$, $23$, $29$, and it is then unique. So $8$ pairs of remainders work. Each remainder modulo $30$ occurs $7$ times among $1,\\ldots,210$, so there are $8\\cdot7^2=392$ pairs.</p>"
+  },
+  {
+   "topic": "Geometry",
+   "difficulty": 5,
+   "q": "<p>Triangle $ABC$ has area $17$. Side $\\overline{AB}$ is extended beyond $B$ to $B'$ so that $BB'=AB$, side $\\overline{BC}$ is extended beyond $C$ to $C'$ so that $CC'=2\\cdot BC$, and side $\\overline{CA}$ is extended beyond $A$ to $A'$ so that $AA'=3\\cdot CA$. Find the area of triangle $A'B'C'$.</p>",
+   "a": 306,
+   "s": "<p>Triangle $A'B'C'$ consists of $ABC$ and three outer triangles. Triangle $BB'C'$ has at $B$ the angle $180^\\circ-\\angle ABC$, which has the same sine as $\\angle ABC$. So its area compares with that of $ABC$ like the products of the sides at $B$: \\[\\frac{[BB'C']}{[ABC]}=\\frac{BB'\\cdot BC'}{AB\\cdot BC}=1\\cdot3=3.\\] In the same way \\[\\frac{[CC'A']}{[ABC]}=\\frac{CC'\\cdot CA'}{BC\\cdot CA}=2\\cdot4=8,\\qquad\\frac{[AA'B']}{[ABC]}=\\frac{AA'\\cdot AB'}{CA\\cdot AB}=3\\cdot2=6.\\] The total area is $17(1+3+8+6)=306$.</p>"
+  },
+  {
+   "topic": "Combinatorics",
+   "difficulty": 5,
+   "q": "<p>Find the number of ordered lists $(a,b,c,d)$ of positive integers with $a+b+c+d=24$ for which there is a quadrilateral, with positive area, whose sides in order have lengths $a,b,c,d$.</p>",
+   "a": 891,
+   "s": "<p>Such a quadrilateral exists exactly when each side is shorter than the sum of the other three, that is, when each number is less than $12$.</p><p>There are $\\binom{23}3=1771$ lists of positive integers with sum $24$. If $a\\ge12$, put $a=a'+11$; then $a'+b+c+d=13$ with positive integers, which has $\\binom{12}3=220$ solutions. Two of the numbers cannot both be at least $12$, because the other two are positive. So the answer is $1771-4\\cdot220=891$.</p>"
+  },
+  {
+   "topic": "Algebra",
+   "difficulty": 5,
+   "q": "<p>Real numbers $x_1,x_2,\\ldots,x_6$ with $x_k\\ge k^2$ for each $k$ satisfy \\[\\sqrt{x_1-1}+2\\sqrt{x_2-4}+3\\sqrt{x_3-9}+4\\sqrt{x_4-16}+5\\sqrt{x_5-25}+6\\sqrt{x_6-36}=\\frac{x_1+x_2+\\cdots+x_6}2.\\] Find $x_1+x_2+\\cdots+x_6$.</p>",
+   "a": 182,
+   "s": "<p>For each $k$, \\[\\left(\\sqrt{x_k-k^2}-k\\right)^2=x_k-2k\\sqrt{x_k-k^2}.\\] Adding these for $k=1,\\ldots,6$, the right sides add to $0$ by the given equation. So every square is $0$, which means $\\sqrt{x_k-k^2}=k$ and $x_k=2k^2$. The sum is $2(1+4+9+16+25+36)=182$.</p>"
+  },
+  {
+   "topic": "Number theory",
+   "difficulty": 5,
+   "q": "<p>Find the number of ordered pairs $(x,y)$ of positive integers such that \\[\\frac1x+\\frac1y+\\frac1{xy}=\\frac1{20}.\\]</p>",
+   "a": 24,
+   "s": "<p>Multiply by $20xy$: $20y+20x+20=xy$, so $(x-20)(y-20)=420$. Both factors have the same sign. The equation gives $\\frac1x&lt;\\frac1{20}$ and $\\frac1y&lt;\\frac1{20}$, so both are positive. Hence each positive divisor of $420=2^2\\cdot3\\cdot5\\cdot7$ gives one pair, and there are $3\\cdot2\\cdot2\\cdot2=24$.</p>"
+  },
+  {
+   "topic": "Geometry",
+   "difficulty": 5,
+   "q": "<p>Two altitudes of a triangle have lengths $20$ and $30$, and the length of the third altitude is an integer. Find the number of possible values of the third altitude.</p>",
+   "a": 47,
+   "s": "<p>Let the third altitude be $h$ and the area $K$. The sides are $\\frac{2K}{20}$, $\\frac{2K}{30}$, and $\\frac{2K}h$, so they are proportional to $\\frac1{20}$, $\\frac1{30}$, $\\frac1h$. A triangle exists exactly when these numbers satisfy the triangle inequality: \\[\\frac1{20}-\\frac1{30}&lt;\\frac1h&lt;\\frac1{20}+\\frac1{30},\\qquad\\frac1{60}&lt;\\frac1h&lt;\\frac1{12}.\\] So $12&lt;h&lt;60$. For each such $h$ a triangle with sides in this ratio can be scaled to have the given altitudes. The integers from $13$ to $59$ give $47$ values.</p>"
+  },
+  {
+   "topic": "Combinatorics",
+   "difficulty": 5,
+   "q": "<p>Find the number of ordered pairs $(A,B)$ of nonempty subsets of $\\{1,2,3,4,5,6,7\\}$ such that every element of $A$ is less than every element of $B$.</p>",
+   "a": 321,
+   "s": "<p>The sets are disjoint. Let their union have $k\\ge2$ elements. In increasing order, the first few elements form $A$ and the rest form $B$, so the union can be split in $k-1$ ways. The number of pairs is \\[\\sum_{k=2}^7(k-1)\\binom7k=\\sum_{k=0}^7k\\binom7k-\\sum_{k=0}^7\\binom7k+1=7\\cdot2^6-2^7+1=321,\\] where the $+1$ removes the term $-1$ for $k=0$ (the term for $k=1$ is $0$).</p>"
+  },
+  {
+   "topic": "Number theory",
+   "difficulty": 5,
+   "q": "<p>Find the number of ordered triples $(x,y,z)$ of positive integers such that $x$ divides $y$, $y$ divides $z$, and $xyz=2^9\\cdot3^{10}$.</p>",
+   "a": 168,
+   "s": "<p>Only the primes $2$ and $3$ occur, and they can be treated separately. The exponents of $2$ in $x,y,z$ are integers $0\\le a\\le b\\le c$ with $a+b+c=9$. For $a=0,1,2,3$ the value of $b$ runs from $a$ to $\\left\\lfloor\\frac{9-a}2\\right\\rfloor=4,4,3,3$, which gives $5+4+2+1=12$ solutions.</p><p>For $3$ the sum is $10$. For $a=0,1,2,3$ the value of $b$ runs from $a$ to $5,4,4,3$, which gives $6+4+3+1=14$ solutions. The answer is $12\\cdot14=168$.</p>"
+  },
+  {
+   "topic": "Combinatorics",
+   "difficulty": 5,
+   "q": "<p>Five people vote for Ann and five people vote for Ben. The ten votes are counted one at a time in random order. The expected number of times that the two candidates are tied after a vote is counted (including the tie at the end) is $\\frac mn$, where $m$ and $n$ are relatively prime positive integers. Find $m+n$.</p>",
+   "a": 256,
+   "s": "<p>A tie is possible only after $2k$ votes, for $k=1,\\ldots,5$. There are $\\binom{10}5=252$ equally likely orders of the two kinds of votes. In $\\binom{2k}k\\binom{10-2k}{5-k}$ of them the first $2k$ votes are split evenly. The expected number is the sum of the probabilities: \\[\\frac{2\\cdot70+6\\cdot20+20\\cdot6+70\\cdot2+252\\cdot1}{252}=\\frac{772}{252}=\\frac{193}{63}.\\] So $m+n=256$.</p>"
+  },
+  {
+   "topic": "Algebra",
+   "difficulty": 6,
+   "q": "<p>The numbers $\\frac12,\\frac13,\\frac14,\\ldots,\\frac1{30}$ are written on a board. In one step, two numbers $a$ and $b$ on the board are erased and the number $\\frac{a+b}{1+ab}$ is written instead. After $28$ steps one number is left. It is $\\frac mn$, where $m$ and $n$ are relatively prime positive integers. Find $m+n$.</p>",
+   "a": 465,
+   "s": "<p>Let $c=\\frac{a+b}{1+ab}$. Then $1+c=\\frac{(1+a)(1+b)}{1+ab}$ and $1-c=\\frac{(1-a)(1-b)}{1+ab}$, so \\[\\frac{1+c}{1-c}=\\frac{1+a}{1-a}\\cdot\\frac{1+b}{1-b}.\\] Hence the product of $\\frac{1+x}{1-x}$ over all numbers $x$ on the board never changes. At the start it is \\[\\prod_{k=2}^{30}\\frac{1+\\frac1k}{1-\\frac1k}=\\prod_{k=2}^{30}\\frac{k+1}{k-1}=\\frac{30\\cdot31}{1\\cdot2}=465.\\] For the last number $x$ we get $1+x=465(1-x)$, so $x=\\frac{464}{466}=\\frac{232}{233}$ and $m+n=465$.</p>"
+  },
+  {
+   "topic": "Combinatorics",
+   "difficulty": 6,
+   "q": "<p>The numbers $1$ through $9$ are placed around a circle so that the sum of any two neighboring numbers is not divisible by $3$. Two placements are considered the same if one can be turned into the other by a rotation. Find the number of placements.</p>",
+   "a": 864,
+   "s": "<p>Replace each number by its remainder modulo $3$: there are three each of $0,1,2$. Two neighbors may not both be $0$, and they may not be $1$ and $2$.</p><p>So the three $0$s separate the circle into three nonempty arcs, and each arc contains only $1$s or only $2$s. Since there are three arcs, one of the two kinds fills one arc, and the other kind fills two arcs, with $1$ and $2$ numbers in some order.</p><p>Turn the circle so that $9$ is at the top. The other multiples of $3$ can follow in $2$ orders. Choose the kind that fills one arc ($2$ ways), its arc ($3$ ways), and the order of the arcs with $1$ and $2$ numbers ($2$ ways). Finally the three numbers of each kind can be ordered in $3!$ ways. The total is $2\\cdot12\\cdot6\\cdot6=864$.</p>"
+  },
+  {
+   "topic": "Geometry",
+   "difficulty": 6,
+   "q": "<p>Point $P$ lies inside regular hexagon $ABCDEF$. The areas of triangles $PAB$, $PBC$, and $PCD$ are $10$, $7$, and $12$, respectively. Find the area of the hexagon.</p>",
+   "a": 90,
+   "s": "<p>Let the hexagon have side $s$ and area $T=\\frac{3\\sqrt3}2s^2$.</p><p><em>Opposite sides.</em> The distances from $P$ to lines $BC$ and $EF$ add to the distance $s\\sqrt3$ between these parallel lines. So $[PBC]+[PEF]=\\frac12s\\cdot s\\sqrt3=\\frac T3$, and $[PEF]=\\frac T3-7$.</p><p><em>Alternate sides.</em> Lines $AB$, $CD$, $EF$ form an equilateral triangle of side $3s$ that contains $P$. The distances from $P$ to its sides add to its altitude $\\frac{3\\sqrt3}2s$. So $[PAB]+[PCD]+[PEF]=\\frac12s\\cdot\\frac{3\\sqrt3}2s=\\frac T2$.</p><p>Therefore $10+12+\\frac T3-7=\\frac T2$, so $\\frac T6=15$ and $T=90$. (The other three areas are $20$, $23$, $18$, all positive, and such a point exists.)</p>"
+  },
+  {
+   "topic": "Number theory",
+   "difficulty": 6,
+   "q": "<p>Find the sum of the squares of all integers $n$, positive, negative, or zero, for which $n^{2026}+20$ is divisible by $n^2+n+1$.</p>",
+   "a": 406,
+   "s": "<p>Let $D=n^2+n+1$, which is positive. Since $n^3-1=(n-1)D$, we have $n^3\\equiv1\\pmod D$. As $2026=3\\cdot675+1$, $n^{2026}\\equiv n$. So the condition is $D\\mid n+20$.</p><p>One solution is $n=-20$. Otherwise $D\\le|n+20|$. If $n&gt;-20$, this gives $n^2+n+1\\le n+20$, so $n^2\\le19$ and $-4\\le n\\le4$. If $n&lt;-20$, it gives $n^2+2n+21\\le0$, which is impossible.</p><p>For $n=-4,\\ldots,4$ the pairs $(D,n+20)$ are \\[(13,16),(7,17),(3,18),(1,19),(1,20),(3,21),(7,22),(13,23),(21,24).\\] Divisibility holds for $n=-2,-1,0,1$. The sum of the squares is $400+4+1+0+1=406$.</p>"
+  },
+  {
+   "topic": "Algebra",
+   "difficulty": 6,
+   "q": "<p>Find the number of integers $k$ for which the equation \\[x^4-4x^3-12x^2+32x=k\\] has four different real solutions.</p>",
+   "a": 80,
+   "s": "<p>The first two terms suggest $x=t+1$. Expanding, $x^4-4x^3-12x^2+32x=t^4-18t^2+17$, with no odd powers of $t$.</p><p>With $u=t^2$ the equation is $u^2-18u+17-k=0$. There are four different real $t$ exactly when this has two different positive solutions $u$. Their sum is $18$, so we need a positive product, $17-k&gt;0$, and a positive discriminant, $81-(17-k)&gt;0$. So $-64&lt;k&lt;17$, which gives the $80$ integers from $-63$ to $16$.</p>"
+  },
+  {
+   "topic": "Combinatorics",
+   "difficulty": 6,
+   "q": "<p>A bug starts at a vertex of a regular octahedron. In each step it moves along an edge to another vertex. Find the number of ways in which the bug can take $6$ steps and end at the vertex where it started.</p>",
+   "a": 704,
+   "s": "<p>Call the starting vertex and the opposite vertex <em>poles</em>, and the other four vertices the <em>equator</em>. From a pole all $4$ edges lead to the equator. From a vertex of the equator, $2$ edges lead to the poles and $2$ to the equator.</p><p>Let $p_n$ and $e_n$ be the numbers of $n$-step walks that end at a pole and on the equator. Then $p_{n+1}=2e_n$ and $e_{n+1}=4p_n+2e_n$, with $p_1=0$, $e_1=4$. The pairs $(p_n,e_n)$ are \\[(0,4),\\ (8,8),\\ (16,48),\\ (96,160),\\ (320,704),\\ (1408,\\ldots).\\] Each step from the equator to a pole can go to either pole, so exactly half of the $1408$ walks end at the starting vertex. The answer is $704$.</p>"
+  },
+  {
+   "topic": "Geometry",
+   "difficulty": 6,
+   "q": "<p>In triangle $ABC$, the altitude, the angle bisector, and the median from $A$ divide $\\angle A$ into four equal angles. Given that $BC=12$, the area of triangle $ABC$ is $m\\sqrt n$, where $m$ and $n$ are positive integers and $n$ is not divisible by the square of any prime. Find $m+n$.</p>",
+   "a": 20,
+   "s": "<p>Let the four equal angles be $\\alpha$, let $D$ be the foot of the altitude and $M$ the midpoint of $\\overline{BC}$. The bisector lies between the altitude and the median, so we may assume $\\angle BAD=\\alpha$ and $\\angle MAC=\\alpha$. Then $\\angle B=90^\\circ-\\alpha$ and $\\angle C=90^\\circ-3\\alpha$, so both are acute.</p><p>Let $O$ be the circumcenter. Since $\\angle AOC=2\\angle B$, we get $\\angle OAC=90^\\circ-\\angle B=\\alpha$. So $O$ lies on line $AM$. It also lies on the perpendicular bisector of $\\overline{BC}$, which meets line $AM$ only at $M$ because $AM$ is not perpendicular to $BC$. Hence $O=M$ and $\\angle A=90^\\circ$, so $\\alpha=22.5^\\circ$.</p><p>Now $AM=6$ and $\\angle DAM=2\\alpha=45^\\circ$, so $AD=3\\sqrt2$. The area is $\\frac12\\cdot12\\cdot3\\sqrt2=18\\sqrt2$, and $m+n=20$.</p>"
+  },
+  {
+   "topic": "Number theory",
+   "difficulty": 6,
+   "q": "<p>Find the number of increasing geometric sequences of four positive integers, all of them at most $1000$. (The common ratio does not have to be an integer.)</p>",
+   "a": 295,
+   "s": "<p>Let the ratio be $\\frac qp$ in lowest terms with $q&gt;p\\ge1$. The fourth term is the first times $\\frac{q^3}{p^3}$, so $p^3$ divides the first term. The sequence is $kp^3,\\ kp^2q,\\ kpq^2,\\ kq^3$ with a positive integer $k$, and each such choice works. The condition is $kq^3\\le1000$, so $q\\le10$.</p><p>For each $q$ there are $\\left\\lfloor\\frac{1000}{q^3}\\right\\rfloor$ values of $k$, and $p$ is any smaller positive integer relatively prime to $q$:</p><table><tr><th>$q$</th><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td></tr><tr><th>values of $k$</th><td>125</td><td>37</td><td>15</td><td>8</td><td>4</td><td>2</td><td>1</td><td>1</td><td>1</td></tr><tr><th>values of $p$</th><td>1</td><td>2</td><td>2</td><td>4</td><td>2</td><td>6</td><td>4</td><td>6</td><td>4</td></tr></table><p>The total is $125+74+30+32+8+12+4+6+4=295$.</p>"
+  },
+  {
+   "topic": "Algebra",
+   "difficulty": 6,
+   "q": "<p>A sequence begins with $x_1=120$, $x_2=300$, $x_3=600$, and each later term is the average of the three terms just before it. As $n$ grows, $x_n$ approaches a number $L$. Find $L$.</p>",
+   "a": 420,
+   "s": "<p>Consider $S_n=x_n+2x_{n+1}+3x_{n+2}$. Since $3x_{n+3}=x_n+x_{n+1}+x_{n+2}$, \\[S_{n+1}=x_{n+1}+2x_{n+2}+(x_n+x_{n+1}+x_{n+2})=x_n+2x_{n+1}+3x_{n+2}=S_n.\\] So $S_n$ is always $S_1=120+600+1800=2520$. When $n$ grows, $S_n$ approaches $L+2L+3L=6L$. Hence $L=420$. (The plain average of the first three terms is $340$.)</p>"
+  },
+  {
+   "topic": "Combinatorics",
+   "difficulty": 6,
+   "q": "<p>Four towns are joined in pairs by six roads. Each road is to be painted red, white, or blue so that no three towns have all three roads among them painted the same color. Find the number of ways to do this.</p>",
+   "a": 450,
+   "s": "<p>There are $3^6=729$ ways to paint the roads. Call a group of three towns <em>bad</em> if its three roads have one color. There are $4$ groups.</p><ul><li>A given group is bad in $3\\cdot3^3=81$ ways.</li><li>Two given groups share a road, so if both are bad, their $5$ roads have one color: $3\\cdot3=9$ ways. There are $6$ pairs.</li><li>Three given groups contain all six roads, and if all three are bad, every road has the same color: $3$ ways. There are $4$ such choices, and the same $3$ ways for all four groups.</li></ul><p>By inclusion and exclusion the answer is $729-4\\cdot81+6\\cdot9-4\\cdot3+3=450$.</p>"
+  },
+  {
+   "topic": "Geometry",
+   "difficulty": 6,
+   "q": "<p>Points $A$ and $B$ lie on one side of a $60^\\circ$ angle with vertex $O$, with $OA=3$ and $OB=12$. Point $P$ moves on the other side of the angle. When $\\angle APB$ is as large as possible, the area of triangle $APB$ can be written as $\\frac{m\\sqrt n}p$, where $m$ and $p$ are relatively prime positive integers and $n$ is a positive integer not divisible by the square of any prime. Find $m+n+p$.</p>",
+   "a": 32,
+   "s": "<p>There is a circle through $A$ and $B$ that is tangent to the other side of the angle, at a point $T$. By the power of $O$, $OT^2=OA\\cdot OB=36$, so $OT=6$.</p><p>Any other point $P$ on that side lies outside this circle, on the same side of line $AB$ as $T$. So $\\angle APB$ is smaller than the inscribed angle $\\angle ATB$. Hence the largest angle occurs at $P=T$.</p><p>The distance from $T$ to line $OA$ is $6\\sin60^\\circ=3\\sqrt3$, and $AB=9$. The area is $\\frac12\\cdot9\\cdot3\\sqrt3=\\frac{27\\sqrt3}2$, and $m+n+p=32$.</p>"
+  },
+  {
+   "topic": "Number theory",
+   "difficulty": 6,
+   "q": "<p>Find the number of ways to write $384$ as a product of one or more integers greater than $1$, where the order of the factors matters. (For example, $3\\cdot128$, $128\\cdot3$, and $384$ alone are three different ways.)</p>",
+   "a": 576,
+   "s": "<p>We have $384=2^7\\cdot3$. First ignore the $3$. Writing $2^7$ as an ordered product of $k$ powers of $2$ greater than $1$ is the same as writing $7$ as an ordered sum of $k$ positive integers, which can be done in $\\binom6{k-1}$ ways.</p><p>Now include the $3$. It can be multiplied into one of the $k$ factors, or it can be a factor of its own in one of $k+1$ places. This gives $2k+1$ ways, and every product arises exactly once. The total is \\[\\sum_{k=1}^7\\binom6{k-1}(2k+1)=\\sum_{j=0}^6\\binom6j(2j+3)=2\\cdot6\\cdot2^5+3\\cdot2^6=384+192=576.\\]</p>"
+  },
+  {
+   "topic": "Algebra",
+   "difficulty": 6,
+   "q": "<p>Find the number of real numbers $\\theta$ with $0\\le\\theta&lt;2\\pi$ such that \\[\\sin(5\\pi\\cos\\theta)=\\cos(12\\pi\\sin\\theta).\\]</p>",
+   "a": 52,
+   "s": "<p>Since $\\cos u=\\sin\\left(\\frac\\pi2\\pm u\\right)$, the equation holds exactly when, for some integer $k$ and some choice of sign, $5\\pi\\cos\\theta=\\frac\\pi2\\pm12\\pi\\sin\\theta+2\\pi k$, that is, \\[5\\cos\\theta\\mp12\\sin\\theta=2k+\\tfrac12.\\]</p><p>For each sign the left side is $13\\cos(\\theta\\pm\\varphi)$ with a fixed angle $\\varphi$. It takes every value strictly between $-13$ and $13$ exactly twice. The values $2k+\\frac12$ in this range are $-11.5,-9.5,\\ldots,12.5$, which are $13$ values. So each sign gives $26$ solutions.</p><p>No $\\theta$ satisfies both. Adding and subtracting the two equations would make $10\\cos\\theta$ an odd integer $j$ and $12\\sin\\theta$ an integer. Then $\\sin\\theta=\\pm\\frac{\\sqrt{100-j^2}}{10}$ would be rational, but $100-j^2$ is $99$, $91$, $75$, $51$, or $19$, none of them a square. The answer is $52$.</p>"
+  },
+  {
+   "topic": "Combinatorics",
+   "difficulty": 6,
+   "q": "<p>A stick is broken into three pieces at two points chosen independently and uniformly at random along its length. The probability that the longest piece is less than three times as long as the shortest piece is $\\frac mn$, where $m$ and $n$ are relatively prime positive integers. Find $m+n$.</p>",
+   "a": 43,
+   "s": "<p>Let the stick have length $1$ and the pieces $x,y,z$. The points $(x,y,z)$ with $x+y+z=1$ fill an equilateral triangle, where $x,y,z$ are proportional to the distances to its sides, and they are uniformly distributed. By symmetry we may assume $x\\le y\\le z$. This is one of six congruent small triangles, with vertices \\[G=\\left(\\tfrac13,\\tfrac13,\\tfrac13\\right),\\quad U=\\left(0,\\tfrac12,\\tfrac12\\right),\\quad V=(0,0,1).\\]</p><p>In it we need $z&lt;3x$. The line $z=3x$ meets $\\overline{GU}$ (where $y=z$) at $\\left(\\frac17,\\frac37,\\frac37\\right)$ and $\\overline{GV}$ (where $x=y$) at $\\left(\\frac15,\\frac15,\\frac35\\right)$. Along each segment $x$ falls evenly from $\\frac13$ to $0$. So these points are at the fractions $1-\\frac37=\\frac47$ and $1-\\frac35=\\frac25$ of the way from $G$. The part with $z&lt;3x$ is the triangle cut off at $G$, and its share of the area is $\\frac47\\cdot\\frac25=\\frac8{35}$. So $m+n=43$.</p>"
+  },
+  {
+   "topic": "Geometry",
+   "difficulty": 6,
+   "q": "<p>Point $P$ lies inside a sphere with radius $7$, at distance $4$ from the center. Three chords of the sphere pass through $P$ and are perpendicular to each other in pairs. Two of them have lengths $12$ and $13$. The length of the third is $m\\sqrt n$, where $m$ and $n$ are positive integers and $n$ is not divisible by the square of any prime. Find $m+n$.</p>",
+   "a": 10,
+   "s": "<p>Let $O$ be the center. Draw the box with three edges along the chords and with $\\overline{OP}$ as a space diagonal, and let its edges be $x,y,z$. Then $x^2+y^2+z^2=16$. The squares of the distances from $O$ to the three chords are $y^2+z^2$, $x^2+z^2$, $x^2+y^2$, and they add to $32$.</p><p>A chord of length $\\ell$ at distance $d$ from $O$ satisfies $\\left(\\frac\\ell2\\right)^2=49-d^2$. Adding this for the three chords gives \\[\\frac{12^2+13^2+\\ell^2}4=3\\cdot49-32=115.\\] So $\\ell^2=460-144-169=147$ and $\\ell=7\\sqrt3$. Then $m+n=10$. (The three values of $d^2$ are $13$, $6.75$, $12.25$, all less than $16$, so such chords exist.)</p>"
+  },
+  {
+   "topic": "Number theory",
+   "difficulty": 6,
+   "q": "<p>Consider the Fibonacci numbers $1,2,3,5,8,13,\\ldots$, in which each number after the second is the sum of the two before it. It is known that every positive integer can be written in exactly one way as a sum of one or more different Fibonacci numbers no two of which are next to each other in this list. Find the number of positive integers $n\\le1000$ for which this sum has exactly three terms.</p>",
+   "a": 226,
+   "s": "<p>The list up to $1000$ is $1$, $2$, $3$, $5$, $8$, $13$, $21$, $34$, $55$, $89$, $144$, $233$, $377$, $610$, $987$. By the known fact, different choices of terms give different integers, so we count the choices with sum at most $1000$.</p><p><em>Without $987$.</em> Choose three of the $14$ smaller numbers, no two next to each other: $\\binom{12}3=220$ ways. The largest such sum is $610+233+89=932$, so all of them count.</p><p><em>With $987$.</em> The other two terms add to at most $13$ and are not neighbors: $1+3$, $1+5$, $1+8$, $2+5$, $2+8$, $3+8$. That is $6$ ways.</p><p>The answer is $226$.</p>"
+  },
+  {
+   "topic": "Algebra",
+   "difficulty": 6,
+   "q": "<p>Real numbers $a,b,c,d$ satisfy \\[a+c=10,\\qquad ac+b+d=35,\\qquad ad+bc=50,\\qquad bd=24.\\] Find the sum of the squares of all possible values of $b$.</p>",
+   "a": 273,
+   "s": "<p>The left sides are the coefficients of a product: \\[(x^2+ax+b)(x^2+cx+d)=x^4+(a+c)x^3+(ac+b+d)x^2+(ad+bc)x+bd.\\] So the system says that this product is \\[x^4+10x^3+35x^2+50x+24=(x+1)(x+2)(x+3)(x+4).\\] Hence $x^2+ax+b$ is the product of two of the four linear factors, and $x^2+cx+d$ is the product of the other two. Every choice of two factors works. The value of $b$ is the product of two of the numbers $1,2,3,4$: it is $2$, $3$, $4$, $6$, $8$, or $12$. The sum of the squares is $4+9+16+36+64+144=273$.</p>"
+  },
+  {
+   "topic": "Combinatorics",
+   "difficulty": 6,
+   "q": "<p>A spinner lands on $1$, $2$, $3$, or $4$, each with probability $\\frac14$. It is spun again and again until a spin shows a number that is not greater than the number shown by the spin just before it. The expected number of spins, including the last one, is $\\frac mn$, where $m$ and $n$ are relatively prime positive integers. Find $m+n$.</p>",
+   "a": 881,
+   "s": "<p>The expected number of spins is the sum over $j\\ge0$ of the probability that more than $j$ spins are needed. More than $j$ spins are needed exactly when the first $j$ results are strictly increasing. An increasing list of $j$ results is the same as a choice of $j$ of the four numbers, so this probability is $\\binom4j\\left(\\frac14\\right)^j$. (It is $1$ for $j=0$ and $j=1$.) By the binomial theorem the expected number is \\[\\sum_{j=0}^4\\binom4j\\left(\\frac14\\right)^j=\\left(1+\\frac14\\right)^4=\\frac{625}{256},\\] and $m+n=881$.</p>"
+  },
+  {
+   "topic": "Algebra",
+   "difficulty": 6,
+   "q": "<p>Let $z_1,z_2,\\ldots,z_{12}$ be the twelve complex numbers with $z^{12}=4096$. In the complex plane, the twelve points $z_k+\\frac1{z_k}$ are the vertices of a convex polygon. The area of this polygon is $\\frac mn$, where $m$ and $n$ are relatively prime positive integers. Find $m+n$.</p>",
+   "a": 49,
+   "s": "<p>The numbers have absolute value $2$ and angles $\\theta$ that are the multiples of $30^\\circ$. For such $z$, \\[z+\\frac1z=2(\\cos\\theta+i\\sin\\theta)+\\tfrac12(\\cos\\theta-i\\sin\\theta)=\\tfrac52\\cos\\theta+\\tfrac32i\\sin\\theta.\\] So the points come from the vertices $\\cos\\theta+i\\sin\\theta$ of a regular $12$-gon with circumradius $1$ by stretching horizontally by $\\frac52$ and vertically by $\\frac32$. This multiplies the area by $\\frac{15}4$.</p><p>The regular $12$-gon consists of $12$ triangles with area $\\frac12\\sin30^\\circ=\\frac14$, so its area is $3$. The required area is $\\frac{45}4$, and $m+n=49$.</p>"
+  },
+  {
+   "topic": "Number theory",
+   "difficulty": 6,
+   "q": "<p>For a positive integer $k$, let $e(k)$ be the greatest integer $e$ for which $2^e$ divides $k!$. Find the number of positive integers from $1$ to $1000$ that are not equal to $e(k)$ for any $k$.</p>",
+   "a": 497,
+   "s": "<p>The value $e(k)$ grows only when $k$ is even, and it grows at each even $k$. So the different positive values are $e(2),e(4),e(6),\\ldots$, and we must find how many are at most $1000$.</p><p>We have $e(k)=\\left\\lfloor\\frac k2\\right\\rfloor+\\left\\lfloor\\frac k4\\right\\rfloor+\\left\\lfloor\\frac k8\\right\\rfloor+\\cdots$. For $k=1006$ this is \\[503+251+125+62+31+15+7+3+1=998,\\] and for $k=1008$, since $1008=2^4\\cdot63$, it is $998+4=1002$. So exactly the values for $k=2,4,\\ldots,1006$ are at most $1000$, and there are $503$ of them. The answer is $1000-503=497$.</p>"
+  },
+  {
+   "topic": "Algebra",
+   "difficulty": 6,
+   "q": "<p>For a real number $x$, let $d(x)$ be the distance from $x$ to the nearest integer. Find the number of real numbers $x$ with $0\\le x&lt;1$ for which $d(20x)=d(34x)$.</p>",
+   "a": 66,
+   "s": "<p>We have $d(u)=d(v)$ exactly when $u-v$ or $u+v$ is an integer: both numbers have the same position between integers, up to a reflection. So the condition is that $14x$ or $54x$ is an integer.</p><p>In $0\\le x&lt;1$ there are $14$ numbers with $14x$ an integer and $54$ with $54x$ an integer. If both are integers, then so is $54x-3\\cdot14x=12x$, and then $14x-12x=2x$. Conversely, if $2x$ is an integer, both are. So $2$ numbers, $0$ and $\\frac12$, are counted twice. The answer is $14+54-2=66$.</p>"
+  },
+  {
+   "topic": "Geometry",
+   "difficulty": 7,
+   "q": "<p>In parallelogram $ABCD$, $AB=9$, $AD=10$, and $AC=14$. A circle through $A$ meets sides $\\overline{AB}$ and $\\overline{AD}$ again at $P$ and $R$, and meets diagonal $\\overline{AC}$ again at $Q$. Given that $AP=5$ and $AR=4$, the length $AQ$ is $\\frac mn$, where $m$ and $n$ are relatively prime positive integers. Find $m+n$.</p>",
+   "a": 99,
+   "s": "<p>Points $A,P,Q,R$ lie on the circle in this order, since ray $AC$ is between rays $AB$ and $AD$. By inscribed angles, \\[\\angle QPR=\\angle QAR=\\angle CAD=\\angle ACB,\\qquad\\angle PRQ=\\angle PAQ=\\angle BAC.\\] So triangle $PQR$ is similar to triangle $CBA$, with $P,Q,R$ matching $C,B,A$. Hence for some $t$, \\[QR=t\\cdot AB=9t,\\qquad PQ=t\\cdot BC=10t,\\qquad PR=t\\cdot AC=14t.\\] Ptolemy’s theorem for $APQR$ gives $AP\\cdot QR+AR\\cdot PQ=AQ\\cdot PR$, that is, \\[5\\cdot9t+4\\cdot10t=AQ\\cdot14t.\\] So $AQ=\\frac{85}{14}$ and $m+n=99$.</p>"
+  },
+  {
+   "topic": "Number theory",
+   "difficulty": 7,
+   "q": "<p>A calculator shows the number $1$. It has two buttons: one doubles the number shown, and the other adds $13$ to it. The buttons can be pressed in any order, any number of times. Find the number of integers from $1$ to $1000$ that the calculator can show.</p>",
+   "a": 696,
+   "s": "<p>Look at remainders modulo $13$. Adding $13$ does not change the remainder, and doubling doubles it. The powers $2^0,2^1,\\ldots,2^{11}$ have the remainders $1$, $2$, $4$, $8$, $3$, $6$, $12$, $11$, $9$, $5$, $10$, $7$, which are all different, and $2^{12}$ has remainder $1$ again.</p><p>Suppose that a number with the same remainder as $2^k$, where $0\\le k\\le11$, is shown, and that the doubling button was pressed $j$ times. Then the remainder is that of $2^j$, so $j\\equiv k\\pmod{12}$ and $j\\ge k$. Each doubling at least doubles the number, so the number is at least $2^j\\ge2^k$. Conversely, $2^k$ can be shown, and then also $2^k+13,2^k+26,\\ldots$.</p><p>So for each $k$ with $2^k\\le1000$, that is, $k=0,\\ldots,9$, we count the numbers $2^k,2^k+13,\\ldots$ up to $1000$. There are $\\left\\lfloor\\frac{1000-2^k}{13}\\right\\rfloor+1$ of them: \\[77+77+77+77+76+75+73+68+58+38=696.\\]</p>"
+  },
+  {
+   "topic": "Geometry",
+   "difficulty": 7,
+   "q": "<p>A ball is shot from corner $A$ of a table in the shape of equilateral triangle $ABC$ with side length $16$. It first hits side $\\overline{BC}$ at the point $D$ with $BD=6$. At each side it bounces so that the angle of reflection equals the angle of incidence, and it stops when it first reaches a corner. Find the total distance that the ball travels.</p>",
+   "a": 112,
+   "s": "<p>Instead of reflecting the path, reflect the table across the side that is hit. The reflected triangles fill the plane in the usual triangular pattern, and the path becomes a straight line from $A$. The ball stops when this line first reaches a corner of the pattern.</p><p>Use the lines through $A$ along $\\overline{AB}$ and $\\overline{AC}$. Every corner of the pattern is reached from $A$ by going $16u$ units in the direction of $B$ and then $16v$ units in the direction of $C$, with integers $u,v$. Point $D$ is reached by going $AB\\cdot\\frac{DC}{BC}=10$ units toward $B$ and then $6$ units parallel to $\\overline{AC}$, by similar triangles. So a corner is on the line when $u:v=10:6=5:3$, and the first one has $u=5$, $v=3$.</p><p>The two parts of this trip, $80$ and $48$ units long, make an angle of $120^\\circ$ with each other. The distance is \\[16\\sqrt{5^2+3^2+5\\cdot3}=16\\cdot7=112.\\]</p>"
+  },
+  {
+   "topic": "Combinatorics",
+   "difficulty": 7,
+   "q": "<p>Fourteen students sit at desks arranged in $2$ rows of $7$. The teacher asks all of them to change desks at the same time so that each student moves to a desk directly to the left, to the right, in front, or behind, and each desk is again taken by exactly one student. Find the number of ways to do this.</p>",
+   "a": 441,
+   "s": "<p>Color the desks black and white like a chessboard, with $7$ of each color. Every student moves to a desk of the other color. So the students from black desks fill the white desks, and the students from white desks fill the black desks, and these two moves are independent.</p><p>If each student from a black desk moves to a neighboring white desk, and all white desks are used once, then the pairs (old desk, new desk) cover the $2$ by $7$ grid with dominoes. Conversely, each covering gives one such move. The same holds for the students from white desks.</p><p>Let $t_n$ be the number of ways to cover a $2$ by $n$ grid with dominoes. The first column is covered by one vertical domino, or the first two columns by two horizontal ones, so $t_n=t_{n-1}+t_{n-2}$. With $t_1=1$, $t_2=2$ we get $t_7=21$. The answer is $21^2=441$.</p>"
+  },
+  {
+   "topic": "Algebra",
+   "difficulty": 7,
+   "q": "<p>A sequence is defined by $a_1=1$ and $a_{n+1}=a_n+\\lfloor\\sqrt{a_n}\\rfloor$ for $n\\ge1$, where $\\lfloor x\\rfloor$ is the greatest integer less than or equal to $x$. Find $a_{60}$.</p>",
+   "a": 788,
+   "s": "<p>Say that a term is <em>at level $m$</em> if $\\lfloor\\sqrt{a_n}\\rfloor=m$, that is, $m^2\\le a_n\\le m^2+2m$. Suppose the first term at level $m$ is $m^2+r$ with $0\\le r&lt;m$.</p><ul><li>If $r\\ge1$, the next terms are $m^2+r+m$, still at level $m$, and $m^2+r+2m=(m+1)^2+(r-1)$. So there are $2$ terms at level $m$, and level $m+1$ starts with $r-1$ in place of $r$.</li><li>If $r=0$, the terms are $m^2$, $m^2+m$, $m^2+2m$, and then $m^2+3m=(m+1)^2+(m-1)$. So there are $3$ terms at level $m$, and level $m+1$ starts with $r=m-1$.</li></ul><p>The sequence starts at level $1$ with $r=0$. After a level $m$ with $r=0$, level $m+1$ has $r=m-1$, and $r$ falls by $1$ at each level until it is $0$ at level $(m+1)+(m-1)=2m$. So $r=0$ exactly at the levels $1,2,4,8,16,\\ldots$.</p><p>Levels $1$ to $27$ contain $2\\cdot27+5=59$ terms, because five of them ($1,2,4,8,16$) have a third term. So $a_{60}$ is the first term at level $28$. At level $17$ we have $r=15$, so at level $28$ we have $r=15-11=4$. Therefore $a_{60}=28^2+4=788$.</p>"
+  },
+  {
+   "topic": "Geometry",
+   "difficulty": 7,
+   "q": "<p>In triangle $ABC$, $AB=21$ and $AC=9$. Point $M$ is the midpoint of the arc $BC$ of the circumcircle that contains $A$, and the distance from $M$ to line $AB$ is $8$. The length $BC$ is $\\frac mn$, where $m$ and $n$ are relatively prime positive integers. Find $m+n$.</p>",
+   "a": 107,
+   "s": "<p>Let $E$ be the point on $\\overline{AB}$ with $BE=9=AC$. We have $MB=MC$, and $\\angle MBA=\\angle MCA$ because both angles are inscribed in the same arc $MA$. So triangles $MBE$ and $MCA$ are congruent, and $ME=MA$.</p><p>Hence the foot $D$ of the perpendicular from $M$ to $AB$ is the midpoint of $\\overline{EA}$. Since $EA=21-9=12$, we get $AD=6$ and $BD=15$. Therefore \\[MA=\\sqrt{6^2+8^2}=10,\\qquad MB=MC=\\sqrt{15^2+8^2}=17.\\]</p><p>Because $AB&gt;AC$, the points lie on the circle in the order $B,M,A,C$. Ptolemy’s theorem gives $BA\\cdot MC=BM\\cdot AC+MA\\cdot BC$, that is, $21\\cdot17=17\\cdot9+10\\cdot BC$. So $BC=\\frac{204}{10}=\\frac{102}5$, and $m+n=107$.</p>"
+  }
+ ]
+}
