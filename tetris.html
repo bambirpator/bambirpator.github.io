@@ -746,6 +746,241 @@ function intent(was, now, n, spin, piece) {
     - (piece === 'T' && !(spin && n) ? PLAN.wasteT : 0)) + (n === 4 ? PLAN.quad : 0) + (spin === 2 && n ? PLAN.tspin * n : 0);
 }
 
+// ---------- Openers ----------
+// One entry per bag: the boards to build, top row first. X is already there, letters are the
+// pieces to add, and t is a T that has to go in as a full T-spin. The first board of a bag that
+// fits what is there and what is coming is used. "clear" is a perfect clear
+// that many rows high. Boards are from four.lol and the Hard Drop wiki.
+const OPENERS = {
+  'SDPC': { mirror: true, bags: [
+    ['_Z________/ZZ_______I/Zttt___LLI/OOtSSJJJLI/OOSS___JLI'],
+    ['I_________/IOO_______/IOOZ___JJJ/IXZZ____LJ/XXZtttLLLX/XXXXtSSXXX/XXXXSS_XXX'],
+    [{ clear: 5 }],
+  ] },
+  'PCO': { mirror: true, bags: [
+    ['LLL_____SS/LOO____SST/JOO___ZZTT/JJJ____ZZT', 'JOOL____SS/JOOL___SST/JJLL__ZZTT/IIII___ZZT', 'IIII____SS/JJLL___SST/JOOL__ZZTT/JOOL___ZZT'],
+    [{ clear: 4 }],
+  ] },
+  'MS2': { mirror: true, bags: [
+    ['IS________/ISS____T__/IJS_ZZTTOO/IJJJ_ZZTOO'],
+    [
+      'LL_______I/LL_______I/LLJJ_____I/LLJ____SSI/XXJtZZSSOO/XXXttZZXOO/XXXtXXXXXX/XXXX_XXXXX',
+      'IIII______/LLLL______/LLJJ______/LLJ____SS_/XXJtZZSSOO/XXXttZZXOO/XXXtXXXXXX/XXXX_XXXXX',
+      'JJOO______/JSOO__L__I/JSS___LLLI/XXStZZLLLI/XXXttZZXLI/XXXtXXXXXX/XXXX_XXXXX',
+      '________SS/IIII__LSSL/JJJ___LLLL/XXJtZZLLOO/XXXttZZXOO/XXXtXXXXXX/XXXX_XXXXX',
+      '________SS/OOJJ__LSSI/OOJ___LLLI/XXJtZZLLLI/XXXttZZXLI/XXXtXXXXXX/XXXX_XXXXX',
+      '_SS_______/SS________/OOJJ__L__I/OOJ___LLLI/XXJtZZLLLI/XXXttZZXLI/XXXtXXXXXX/XXXX_XXXXX',
+    ],
+    [{ clear: 5 }],
+  ] },
+  'DT Cannon': { mirror: false, bags: [
+    ['____T_____/___TTTI___/____SSIZZ_/OO_SSLIJZZ/OO_LLLIJJJ', '____T_____/___TTTI___/____ZJILS_/OO_ZZJILSS/OO_ZJJILLS', '____J_____/____J_____/___JJ____I/____Z_SLLI/OO_ZZTSSLI/OO_ZTTTSLI'],
+    [
+      '_____S____/__LL_SS___/___LZZS__I/JJ_LXZZOOI/J__XXXXOOI/JtttXXXXXI/XXtXXXXXXX/XX_XXXXXXX',
+      '__LLS__Z__/___LSSZZ_I/JJ_LXSZOOI/J__XXXXOOI/JtttXXXXXI/XXtXXXXXXX/XX_XXXXXXX',
+      '__LL____SS/___LZZ_SSI/JJ_LXZZOOI/J__XXXXOOI/JtttXXXXXI/XXtXXXXXXX/XX_XXXXXXX',
+      '__LL____SS/___LXI_SSZ/JJ_LXIOOZZ/J__XXIOOZX/JtttXIXXXX/XXtXXXXXXX/XX_XXXXXXX',
+      '__LL____OO/___LXI_ZOO/JJ_LXIZZSS/J__XXIZSSX/JtttXIXXXX/XXtXXXXXXX/XX_XXXXXXX',
+    ],
+    [
+      '___IIIIZOO/____JJZZOO/____JXZLLL/__XXJXXLSS/___XXXXSSX/XXtXXXXXXX/XttXXXXXXX/XXtXXXXXXX',
+      '___IIIIZ__/__OOJJZZ__/__OOJXZLLL/__XXJXXLSS/___XXXXSSX/XXtXXXXXXX/XttXXXXXXX/XXtXXXXXXX',
+      'JJ________/J_________/J___IIIIOO/L____SSZOO/L_XXSSZZXX/LL_XXXZXXX/XXtXXXXXXX/XttXXXXXXX/XXtXXXXXXX',
+      'JJ________/J_________/J___IIIISS/L____OOSSZ/L_XXXOOXZZ/LL_XXXXXZX/XXtXXXXXXX/XttXXXXXXX/XXtXXXXXXX',
+      // Not enough room or time for the rest: just the T-spin triple.
+      '_____X____/__XX_XX___/___XXXX__X/XXtXXXXXXX/XttXXXXXXX/XXtXXXXXXX',
+      '__XXX__X__/___XXXXX_X/XXtXXXXXXX/XttXXXXXXX/XXtXXXXXXX',
+      '__XX____XX/___XXX_XXX/XXtXXXXXXX/XttXXXXXXX/XXtXXXXXXX',
+    ],
+    [{ clear: 5 }, 'XX________/X_________/XtZZXXXXXX/XttZZXXXXX/XtXXXXXXXX/XX_XXXXXXX'],
+  ] },
+};
+const FLIP = { L: 'J', J: 'L', S: 'Z', Z: 'S' };
+const flipped = goal => goal.split('/').map(row => [...row].reverse().map(c => FLIP[c] || c).join('')).join('/');
+// Splits a board into what has to be there already and the pieces to add.
+const goals = {};
+function readGoal(text) {
+  if (goals[text]) return goals[text];
+  const lines = text.split('/').reverse(), row = test => lines.map(line => [...line].reduce((bits, c, x) => test(c) ? bits | 1 << x : bits, 0));
+  const pieces = [];
+  const split = (type, left, spin) => {
+    let y = left.length - 1;
+    while (y >= 0 && !left[y]) y--;
+    if (y < 0) return true;
+    const corner = left[y] & -left[y];
+    for (const turns of MASKS[type]) for (const shape of turns) {
+      if (!shape) continue;
+      const cells = shape.map(([w, bits]) => [y + shape[0][0] - w, bits]);
+      if (!(cells[0][1] & corner) || !cells.every(([cy, bits]) => cy >= 0 && (left[cy] & bits) === bits)) continue;
+      const rest = left.slice();
+      for (const [cy, bits] of cells) rest[cy] ^= bits;
+      pieces.push({ type, spin, cells });
+      if (split(type, rest, spin)) return true;
+      pieces.pop();
+    }
+    return false;
+  };
+  for (const c of 'IOTSZJLt') split(c.toUpperCase(), row(d => d === c), c === 't');
+  return goals[text] = { start: row(c => c === 'X'), pieces };
+}
+
+// Lists the pieces that can be played next as [piece, new hold, new position in the line, held].
+function plays({ line, at, hold }) {
+  const now = line[at], next = line[at + 1], out = [];
+  if (now) out.push([now, hold, at + 1, false]);
+  if (now && hold && hold !== now) out.push([hold, now, at + 1, true]);
+  if (now && !hold && next && next !== now) out.push([next, now, at + 2, true]);
+  if (!now && hold) out.push([hold, null, at, true]);
+  return out;
+}
+const spotsFor = (rows, piece) => {
+  let top = BOT_ROWS;
+  while (top && !rows[top - 1]) top--;
+  return reach(rows, piece, piece === 'O' ? 4 : 3, Math.min(VISIBLE + 1, top + 4), 0);
+};
+
+// Finds an order for the coming pieces that builds the goal on top of `base` garbage rows.
+// Yields while working; returns the moves or null.
+function* build(rows, goal, base, coming) {
+  const failed = new Set(), known = new Map();
+  function* add(now, left, cleared, state) {
+    if (!left) return [];
+    const id = [left, state.at, state.hold].join();
+    if (failed.has(id)) return null;
+    for (const [type, hold, at, held] of plays(state)) for (let i = 0; i < goal.pieces.length; i++) {
+      const piece = goal.pieces[i];
+      if (piece.type !== type || !(left >> i & 1)) continue;
+      // Rows cleared by the T-spin pull what is above them down.
+      if (piece.cells.some(([y]) => cleared.includes(y))) continue;
+      const cells = piece.cells.map(([y, bits]) => [y - cleared.filter(c => c < y).length + base, bits]);
+      if (cells.some(([y], k) => k && cells[k - 1][0] - y !== 1)) continue;
+      const key = left * 8 + i; // what is left to add says what the board looks like
+      if (!known.has(key)) {
+        yield;
+        known.set(key, spotsFor(now, type).find(s => {
+          const shape = MASKS[type][s.r][s.x + 2];
+          return (!piece.spin || s.spin === 2) && shape.length === cells.length && shape.every(([w, bits], k) => s.y - w === cells[k][0] && bits === cells[k][1]);
+        }));
+      }
+      const spot = known.get(key);
+      if (!spot) continue;
+      const full = piece.cells.filter(([, bits], k) => (now[cells[k][0]] | bits) === FULL).map(([y]) => y);
+      if (piece.spin ? !full.length || full.length < spinRows(goal, piece) : full.length) continue;
+      const rest = yield* add(drop(now, type, spot), left & ~(1 << i), cleared.concat(full), { line: state.line, at, hold });
+      if (rest) return [{ type, held, x: spot.x, y: spot.y, r: spot.r, spin: spot.spin }, ...rest];
+    }
+    failed.add(id);
+    return null;
+  }
+  return yield* add(rows, (1 << goal.pieces.length) - 1, [], coming);
+}
+// How many rows the T-spin clears once everything else is in place.
+const spinRows = (goal, spin) => spin.cells.filter(([y]) => goal.pieces.reduce((bits, p) => p.cells.reduce((b, c) => c[0] === y ? b | c[1] : b, bits), goal.start[y]) === FULL).length;
+
+// Finds a way to empty the board, using at most `height` rows; T-spins are tried first.
+function* perfect(rows, height, coming, limit) {
+  const failed = new Set(), known = new Map();
+  let work = 0;
+  function* clear(now, tall, state) {
+    let empty = 0, part = 0;
+    for (let x = 0; x < COLS; x++) {
+      let gaps = 0;
+      for (let y = 0; y < tall; y++) if (!(now[y] >> x & 1)) gaps++;
+      empty += gaps;
+      part = gaps ? part + gaps : 0;
+      // No piece reaches across a full column, so each side needs a whole number of pieces.
+      if (part % 4 && (x === COLS - 1 || [...Array(tall).keys()].every(y => now[y] >> x + 1 & 1))) return null;
+    }
+    if (!empty) return [];
+    if (empty / 4 > state.line.length - state.at + (state.hold ? 1 : 0)) return null;
+    const id = [...now.slice(0, tall), state.at, state.hold].join();
+    if (failed.has(id)) return null;
+    const next = [];
+    for (const [type, hold, at, held] of plays(state)) {
+      const key = type + now.slice(0, tall).join();
+      if (!known.has(key)) known.set(key, spotsFor(now, type));
+      for (const spot of known.get(key)) {
+        const shape = MASKS[type][spot.r][spot.x + 2];
+        if (shape.some(([w]) => spot.y - w >= tall)) continue;
+        const lines = shape.filter(([w, bits]) => (now[spot.y - w] | bits) === FULL).length;
+        next.push({ type, held, spot, lines, state: { line: state.line, at, hold }, rank: spot.spin && lines ? -10 * lines : spot.y });
+      }
+    }
+    next.sort((a, b) => a.rank - b.rank);
+    for (const { type, held, spot, lines, state: after } of next) {
+      if (++work > limit) return null;
+      if (!(work % 4)) yield;
+      const rest = yield* clear(drop(now, type, spot), tall - lines, after);
+      if (rest) return [{ type, held, x: spot.x, y: spot.y, r: spot.r, spin: spot.spin }, ...rest];
+    }
+    failed.add(id);
+    return null;
+  }
+  return yield* clear(rows, height, coming);
+}
+
+// The next moves of the bot's opener, or null once there is nothing left to follow.
+// `book` remembers the opener between pieces.
+function* followBook(book, { rows, base, coming }) {
+  const above = rows.slice(base), same = want => above.every((bits, y) => bits === (want[y] || 0));
+  const planned = book.moves?.[0];
+  if (planned && same(book.board)) return { ...planned, y: planned.y + base - book.base };
+  if (book.moves?.length) return book.over = true, null; // the board isn't what it should be
+  const lines = book.line ? [book.line] : [];
+  if (!book.line) {
+    // A new game: any opener the first bag allows, in random order.
+    for (const [name, { mirror, bags }] of Object.entries(OPENERS)) {
+      const sides = mirror ? [false, true] : [false];
+      if (mirror && Math.random() < .5) sides.reverse();
+      lines.push({ name, sides, bags, order: Math.random() });
+    }
+    lines.sort((a, b) => a.order - b.order);
+  }
+  const bag = book.bag || 0;
+  for (const { name, sides, bags } of lines) for (const side of sides) {
+    const step = bags[bag];
+    if (!step) continue;
+    let moves = null;
+    for (const plan of step) {
+      const goal = plan.clear ? null : readGoal(side ? flipped(plan) : plan);
+      if (!goal) moves = base ? null : yield* perfect(rows, plan.clear, coming, 2000);
+      else if (same(goal.start)) moves = yield* build(rows, goal, base, coming);
+      if (moves) break;
+    }
+    if (!moves) continue;
+    Object.assign(book, { line: { name, sides: [side], bags }, bag: bag + 1, moves, board: above, base });
+    return moves[0];
+  }
+  book.over = true;
+  return null;
+}
+// Ticks a move off once it is chosen and works out the board it should leave.
+function turnPage(book, rows, base, move) {
+  const y = move.y - base, shift = base - book.base;
+  book.moves.shift();
+  book.board = drop(rows.slice(base).concat(Array(base).fill(0)), move.type, { ...move, y });
+  book.base = base;
+  for (const next of book.moves) next.y += shift;
+}
+
+// What the bot does with this piece: the next move of its opener, else its own pick.
+function* decide(now, book) {
+  const base = now.dirty.lastIndexOf(1) + 1;
+  if (!book.over) {
+    const move = yield* followBook(book, { rows: now.rows, base, coming: { line: [now.type, ...now.queue, ...now.sure], at: 0, hold: now.hold } });
+    if (move) return turnPage(book, now.rows, base, move), move;
+  }
+  const options = yield* consider(now);
+  return options.length ? choose(options) : null;
+}
+// The pieces the bot has seen so far; when a bag has one left, it knows which one is coming.
+function lastOfBag(b) {
+  const seen = b.seen ||= [], total = g.pieces + (g.hold ? 1 : 0) + 6;
+  const line = [g.piece.type, ...g.queue.slice(0, 5)];
+  if (total > seen.length) seen.push(...line.slice(-(total - seen.length)));
+  return total % 7 === 6 ? [...'IOTSZJL'].filter(type => !seen.slice(-6).includes(type)) : [];
+}
+
 const boardBits = () => g.board.slice(0, BOT_ROWS).map(row => row.reduce((bits, c, x) => c ? bits | 1 << x : bits, 0));
 function botThink() {
   Object.assign(g.bot, { search: null, choice: null, done: false, keys: null, wait: 1000 / g.bot.speed * PACE[Math.floor(Math.random() * PACE.length)] });
@@ -754,16 +989,16 @@ function botThink() {
 function searchFor(budget) {
   const b = g.bot, p = g.piece;
   if (!p || b.done) return;
-  b.search ||= consider({
+  b.search ||= decide({
     rows: boardBits(), dirty: g.board.slice(0, BOT_ROWS).map(row => row.includes('garbage') ? 1 : 0),
-    type: p.type, x: p.x, y: p.y, r: p.r, hold: g.hold, queue: g.queue.slice(0, 5), b2b: g.b2b, combo: g.combo, incoming: incomingLines(),
-  });
+    type: p.type, x: p.x, y: p.y, r: p.r, hold: g.hold, queue: g.queue.slice(0, 5), b2b: g.b2b, combo: g.combo, incoming: incomingLines(), sure: lastOfBag(b),
+  }, b.book ||= {});
   const until = performance.now() + budget;
   do {
     const { value, done } = b.search.next();
     if (!done) continue;
     b.done = true;
-    b.choice = value.length ? choose(value) : null;
+    b.choice = value;
     return;
   } while (performance.now() < until);
 }
