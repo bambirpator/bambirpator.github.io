@@ -22,6 +22,6 @@ node tools/league/compare.js ../tetris.html work 8
 
     node tools/league/ranks.js ../tetris.html 100
 
-Give it a minute or two: with about 10 games per rank, APM still moves by several percent between runs.
+The ± is the uncertainty of each average. Garbage cleared per piece (`DS/P`) varies most: it takes about 400 games per rank, or some 9 minutes for all of them, to know it to 2 or 3%.
 
 `leave` and `worry` set when a bot digs: it puts garbage off while its stack is low and digs itself out as the stack nears `worry`. In the replays, people put an I piece into an open garbage well 97% of the time or more once they are 11 rows high.
