@@ -606,16 +606,17 @@ const FULL = (1 << COLS) - 1, BOT_ROWS = 26, KEY_TIME = 32;
 // aim: how hard it works towards quads and T-spins. bite: how much it wants to attack rather than
 // just clear, and to keep its back-to-back chain. ahead: how many of its favourite placements it
 // follows one piece further, and trust: how much that counts. leave: how much it puts off digging while its stack is low.
+// worry: the height, with half of what is about to land, at which it starts to dig itself out.
 // book: how often it plays an opener.
 const RANKS = {
-  'A-': { speed: 1.14, heat: .52, aim: .72, bite: 0, ahead: 0, trust: 0, leave: 2.27, book: .15 },
-  'A': { speed: 1.19, heat: .42, aim: .95, bite: 0, ahead: 0, trust: 0, leave: 2.6, book: .25 },
-  'A+': { speed: 1.265, heat: .32, aim: 1.25, bite: 0, ahead: 0, trust: 0, leave: 2.78, book: .35 },
-  'S-': { speed: 1.395, heat: .25, aim: 1.35, bite: .1, ahead: 0, trust: 0, leave: 3.12, book: .5 },
-  'S': { speed: 1.47, heat: .3, aim: 1.3, bite: .25, ahead: 2, trust: .3, leave: 3.3, book: .65 },
-  'S+': { speed: 1.62, heat: .26, aim: 1.5, bite: .35, ahead: 2, trust: .45, leave: 3.45, book: .8 },
-  'SS': { speed: 1.82, heat: .18, aim: 1.6, bite: .7, ahead: 3, trust: .6, leave: 3.75, book: 1 },
-  'U': { speed: 2.21, heat: .08, aim: 1.5, bite: 1.1, ahead: 8, trust: .7, leave: 2.2, book: 1 },
+  'A-': { speed: 1.14, heat: .58, aim: .68, bite: 0, ahead: 0, trust: 0, leave: 6, worry: 18, book: .15 },
+  'A': { speed: 1.19, heat: .48, aim: .85, bite: 0, ahead: 0, trust: 0, leave: 7.5, worry: 18, book: .25 },
+  'A+': { speed: 1.265, heat: .4, aim: 1.1, bite: 0, ahead: 0, trust: 0, leave: 8, worry: 18, book: .35 },
+  'S-': { speed: 1.395, heat: .35, aim: 1.18, bite: 0, ahead: 0, trust: 0, leave: 8.5, worry: 17.5, book: .5 },
+  'S': { speed: 1.47, heat: .33, aim: 1.3, bite: .2, ahead: 2, trust: .3, leave: 10, worry: 17.5, book: .65 },
+  'S+': { speed: 1.62, heat: .29, aim: 1.55, bite: .35, ahead: 2, trust: .45, leave: 8, worry: 17, book: .8 },
+  'SS': { speed: 1.82, heat: .13, aim: 1.7, bite: .7, ahead: 3, trust: .6, leave: 8, worry: 16.5, book: 1 },
+  'U': { speed: 2.26, heat: .08, aim: 1.5, bite: 1.1, ahead: 8, trust: .7, leave: 2.6, worry: 16, book: 1 },
 };
 const botOf = rank => ({ rank, ...RANKS[rank], book: Math.random() < RANKS[rank].book ? {} : { over: true } });
 // The opener, and the first two bags without one, are played this much faster than the rank's average.
@@ -787,9 +788,19 @@ const holesIn = rows => {
   return n;
 };
 
+// How many blocks lie on top of the hole in the highest garbage row.
+function lid(rows, dirty) {
+  const y = dirty.lastIndexOf(1);
+  if (y < 0) return 0;
+  const gap = FULL ^ rows[y];
+  let blocks = 0;
+  for (let h = y + 1; h < BOT_ROWS && rows[h]; h++) if (rows[h] & gap) blocks++;
+  return blocks;
+}
+
 // Yields after each placement it weighs, so the work can be spread over several frames.
 function* consider({ rows, dirty, type, x, y, r, hold, queue, b2b, combo, incoming, brief }) {
-  const was = survey(rows), out = [], options = [[type, false, queue[0]]];
+  const was = survey(rows), over = lid(rows, dirty), out = [], options = [[type, false, queue[0]]];
   const other = hold || queue[0];
   if (other && other !== type) options.push([other, true, hold ? queue[0] : queue[1]]);
   for (const [piece, held, following] of options) {
@@ -799,6 +810,7 @@ function* consider({ rows, dirty, type, x, y, r, hold, queue, b2b, combo, incomi
     for (const spot of spots) {
       const shape = MASKS[piece][spot.r][spot.x + 2], left = drop(rows, piece, spot);
       let n = 0, dug = 0, low = 99;
+      const full = h => (rows[h] | (shape.find(([w]) => spot.y - w === h) || [0, 0])[1]) === FULL;
       for (const [w, bits] of shape) {
         low = Math.min(low, spot.y - w);
         if ((rows[spot.y - w] | bits) === FULL) { n++; dug += dirty[spot.y - w]; }
@@ -815,7 +827,7 @@ function* consider({ rows, dirty, type, x, y, r, hold, queue, b2b, combo, incomi
       }
       if (next.holes === 99) next.holes = brief ? 0 : 4;
       const now = survey(left);
-      out.push({ ...spot, type: piece, held, plan: intent(was, now, n, spot.spin, piece, attack, chain < 0 && b2b > 0, dug, n ? 0 : oddRoof(was, now, piece, spot)), facts: weigh(was, now, {
+      out.push({ ...spot, type: piece, held, plan: intent(was, now, n, spot.spin, piece, attack, chain < 0 && b2b > 0, dug, n ? 0 : oddRoof(was, now, piece, spot), incoming, dug ? 0 : lid(left, dirty.filter((_, h) => !full(h))) - over), facts: weigh(was, now, {
         n, spin: spot.spin, piece, dug, attack, held, b2b, combo, incoming, low, tSoon: soon.includes('T'), iSoon: soon.includes('I'), next }) });
       yield out;
     }
@@ -847,7 +859,7 @@ function choose(options) {
 // One placement at a time says little about where a player is heading, so whole games came out
 // with too few quads and T-spins. RANKS.SS.heat and these nudges were set so that full games match the replays.
 // To redo this with other replays, see tetrio-bot/tools/league/README.md.
-const PLAN = { small: .5, quad: 2, tspin: 1.6, slot: .4, ready: .3, wasteT: .4, until: 12, focus: .2, odd: 6 };
+const PLAN = { small: .5, quad: 2, tspin: 1.6, slot: .4, ready: .3, wasteT: .4, until: 12, focus: .2, odd: 6, dig: .9, lid: .6, dive: .6, still: .35 };
 // Overhangs that look odd: over two columns, or a T-spin slot roofed with a T, a flat I or an
 // upside-down L or J. People rarely do the others in the replays, but they do use upside-down
 // L and J pieces; those are avoided here by choice, not to match the replays.
@@ -860,11 +872,14 @@ function oddRoof(was, now, piece, { x, y, r }) {
   if (covered > 1) return 1;
   return covered && now.slots > was.slots && (piece === 'T' || piece === 'I' || r === 2 && (piece === 'L' || piece === 'J')) ? 1 : 0;
 }
-function intent(was, now, n, spin, piece, attack, breaks, dug, odd) {
+function intent(was, now, n, spin, piece, attack, breaks, dug, odd, incoming, covers) {
   const calm = Math.max(0, Math.min(1, (PLAN.until - was.top) / 4)); // plans give way as the stack gets high
+  // The higher the stack, with what is about to land on it, the more digging out matters.
+  const danger = Math.max(0, Math.min(1, (was.top + incoming / 2 - g.bot.worry) / 4));
   return g.bot.aim * (calm * ((n && n < 3 && !spin ? -PLAN.small : 0) + PLAN.slot * (now.slots - was.slots) + PLAN.ready * (now.open4 - was.open4)
     - (piece === 'T' && !(spin && n) ? PLAN.wasteT : 0)) + (n === 4 ? PLAN.quad : 0) + (spin === 2 && n ? PLAN.tspin * n : 0))
-    + g.bot.bite * (attack - (n && !spin && n < 4 ? 1 : 0) - (breaks ? 1.5 : 0)) - g.bot.leave * Math.max(calm, .5) * dug - PLAN.odd * odd;
+    + g.bot.bite * (attack - (n && !spin && n < 4 ? 1 : 0) - (breaks ? 1.5 : 0)) - PLAN.odd * odd
+    + (danger * PLAN.dig - (1 - danger) * g.bot.leave * (piece === 'I' && dug > 1 ? PLAN.dive * calm : Math.max(calm, PLAN.still))) * dug - danger * PLAN.lid * covers;
 }
 
 // ---------- Openers ----------
