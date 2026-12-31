@@ -58,6 +58,7 @@ class ParsedPlayer:
     error: str | None = None
     height_frames: list[int] = field(default_factory=list)
     heights: list[int] = field(default_factory=list)
+    totals: dict = field(default_factory=dict)
 
     @property
     def valid(self) -> bool:
@@ -137,7 +138,9 @@ def _parse_player(p: dict, replay_id: str, index: int, ts: str, names: dict) -> 
     if ts and ts[:19] < NEW_GARBAGE_SINCE:
         out.error = f"recorded {ts[:10]}, before the garbage rules this engine implements"
         return out
-    stats = (r.get("results") or {}).get("stats") or {}
+    results = r.get("results") or {}
+    stats = results.get("stats") or {}
+    out.totals = {"stats": stats, "rates": results.get("aggregatestats") or {}, "ending": results.get("gameoverreason")}
     try:
         best = None
         for shift_clears_spin in (False, True):  # see Engine._shift_once
@@ -172,7 +175,8 @@ def simulate(events: list[dict], options: dict, frames: int, placements: list | 
     engine = Engine(options, on_lock=placements.append)
     checks, i = [], 0
     # Events keep the order they were written in; frames never go backwards.
-    while engine.frame < frames and not engine.topped_out:
+    # The end frame is played too: a losing player's last piece locks on it.
+    while engine.frame <= frames and not engine.topped_out:
         now = []
         while i < len(events) and events[i]["frame"] <= engine.frame:
             now.append(events[i])
@@ -215,14 +219,14 @@ def _stat_checks(engine: Engine, stats: dict) -> list[Check]:
     add("holds", stats.get("holds"), engine.stats["holds"], True)
     add("garbage cleared", garbage.get("cleared"), engine.stats["cleared"], True)
     mine = {**engine.clears, "allclear": engine.stats["allclear"]}
-    for key in ("quads", "allclear"):
-        add(key, clears.get(key), mine.get(key, 0), True)
-    # Reported but not required: how the game counts these is not documented.
     for key in CLEAR_KEYS:
-        if key not in ("quads", "allclear"):
-            add(key, clears.get(key), mine.get(key, 0), False)
+        add(key, clears.get(key), mine.get(key, 0), True)
+    for key in ("tspins", "topbtb", "topcombo"):
+        add(key, stats.get(key), engine.stats[key], True)
+    add("garbage attack", garbage.get("attack"), engine.stats["attack"], True)
+    # Reported but not required: the game counts these a little differently.
     add("inputs", stats.get("inputs"), engine.stats["inputs"], False)
-    for key in ("attack", "sent", "received"):
+    for key in ("sent", "received"):
         add(f"garbage {key}", garbage.get(key), engine.stats[key], False)
     return out
 

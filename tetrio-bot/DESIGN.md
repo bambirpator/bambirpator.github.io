@@ -16,8 +16,8 @@ A `.ttrm` stores inputs, not boards: key presses with sub-frame times, garbage m
 
 Each file also stores the game's own totals. The parser compares its rebuild with them:
 
-- **Must match:** pieces, lines, holds, quads, all clears, garbage rows cleared, and any board or queue snapshot in the file.
-- **Reported only:** spin counts, inputs, attack, garbage sent and received. How the game counts these is not documented.
+- **Must match:** pieces, lines, holds, every kind of clear and spin, longest combo and back-to-back, attack, garbage rows cleared, and any board or queue snapshot in the file.
+- **Reported only:** inputs, garbage sent and received. The rebuilt counts of inputs and garbage received are sometimes slightly higher than the file's.
 
 A player's round that fails, or has nothing to check against, is rejected. The dataset builder accepts only verified rounds, so training cannot start on a broken rebuild.
 
@@ -26,7 +26,7 @@ A player's round that fails, or has nothing to check against, is rejected. The d
 - Random key presses and simulated games were run through this engine and through `@haelp/teto`. Every lock (board, lines, spin, attack, combo, back-to-back, garbage) and the piece position on every frame matched.
 - The fast placement search gives the same results as a plain exhaustive search on 120 random boards.
 
-This shows the port is faithful to the reference. It does not show that the reference matches the real game. Only real replays can, through the checks above.
+This shows the port is faithful to the reference. Whether it matches the real game is tested by real replays: the first two league replays (15 rounds, 30 player-rounds, two opponents) pass every required check.
 
 ## Two ways to imitate placement
 
@@ -58,7 +58,7 @@ A also put 43% of its probability on impossible moves before masking. B is there
 
 This was tested with planted styles. When the simulated player had their own style, the pipeline found it. When player and opponents were identical, it reported no difference.
 
-`style.md` compares 25 habits (wells, holes, spins, holds, combos, pressure, pace) with intervals that resample whole replays and allow for testing many habits at once.
+`style.md` compares 25 habits (wells, holes, spins, holds, combos, pressure, pace) with intervals that resample whole replays (or rounds, with fewer than 10 replays) and allow for testing many habits at once. It also lists results and habits for each opponent.
 
 ## Humanlike imperfection
 
@@ -67,10 +67,10 @@ In a one-minute simulated test the bot averaged 24.6 frames per piece and its pl
 
 ## Known uncertainties
 
-- **No real replay has been parsed yet.** The layout comes from typings, so a real file may need small parser changes.
+- **Few real replays so far.** Two have been parsed. Situations they do not contain are still untested.
 - **Replays expire.** On 31 December 2026 the API listed 2,000 league matches for the configured player and only 46 still had a replay. Save files promptly, and run `collect` again after new games.
 - **Older replays.** Garbage rules changed on 6 May 2025. Earlier replays are rejected.
-- **Spin after a sideways move.** The reference engine keeps a spin when the piece then slides; the game may not. The parser tries both and keeps the one that fits the file's totals.
+- **Spin after a sideways move.** The reference engine keeps a spin when the piece then slides; the game may not. The parser tries both and keeps the one that fits the file's totals. The first two replays fit either way.
 - **Unsupported rules** (other bags, boards or kick sets) are rejected by name.
 - **Key presses are simplified.** The bot copies which move and when, not the player's finesse or key rhythm.
 - **Opponents are a narrow sample.** Ranked opponents are of similar rank, so "shared" means common at that level.

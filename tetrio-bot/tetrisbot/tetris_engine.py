@@ -724,8 +724,8 @@ class Engine:
                 broken, self.b2b = self.b2b, -1
         else:
             self.combo = -1
-        self.stats["topcombo"] = max(self.stats["topcombo"], self.combo)
-        self.stats["topbtb"] = max(self.stats["topbtb"], self.b2b)
+        self.stats["topcombo"] = max(self.stats["topcombo"], self.combo + 1)
+        self.stats["topbtb"] = max(self.stats["topbtb"], self.b2b + 1)
 
         scale = self.multiplier.value
         base = clear_attack(lines, spin, max(self.b2b, 0), max(self.combo, 0), self.o["combotable"],
@@ -782,11 +782,11 @@ class Engine:
         return placement
 
     def _count(self, piece: str, spin: str, lines: int, all_clear: bool) -> None:
-        """Tallies clears under the names replay files use."""
+        """Tallies clears under the names replay files use, which say "tspin" for any piece's spin."""
         if lines and all_clear:
             self.stats["allclear"] += 1
         name = ["", "single", "double", "triple", "quad"][lines]
-        if piece == "t" and spin != "none":
+        if spin != "none":
             self.stats["tspins"] += 1
             prefix = "minitspin" if spin == "mini" else "tspin"
             key = prefix + name + "s" if lines else ("minitspins" if spin == "mini" else "realtspins")

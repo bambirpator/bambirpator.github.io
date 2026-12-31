@@ -23,7 +23,7 @@ def main() -> int:
     p.add_argument("--epochs", type=int)
     p = sub.add_parser("evaluate", help="score the models on held-out replays")
     p.add_argument("--no-games", action="store_true", help="skip the whole-game comparison")
-    sub.add_parser("style", help="compare the player's habits with their opponents'")
+    sub.add_parser("style", help="describe the player and every opponent, from the stored replays")
     p = sub.add_parser("suggest", help="choose a move for a position given as JSON")
     p.add_argument("state")
     p.add_argument("--seed", type=int)
@@ -131,8 +131,11 @@ def evaluate(args, cfg):
 
 
 def style(args, cfg):
+    from .dataset import build
     from .style import write_report
-    print(write_report(_dataset(cfg), _run(cfg) / "style.md", cfg.evaluate.bootstrap).read_text())
+    d = cfg.dataset
+    ds = build(_manifest(cfg).files(), cfg.player.username, 0, 0, 0, d.min_label_coverage, d.allow_synthetic, split_up=False)
+    print(write_report(ds, _run(cfg) / "style.md", cfg.evaluate.bootstrap).read_text())
 
 
 def suggest(args, cfg):

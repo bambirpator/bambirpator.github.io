@@ -76,3 +76,21 @@ def test_wrong_layouts_give_clear_errors(tmp_path):
 def test_old_garbage_rules_are_refused(raw):
     old = {**raw, "ts": "2024-09-01T00:00:00.000Z"}
     assert all("before the garbage rules" in p.error for p in rp.parse(old).players)
+
+
+def test_a_piece_locked_on_the_last_frame_counts(raw):
+    """A losing player's last hard drop is recorded on the end frame itself."""
+    short = copy.deepcopy(raw)
+    player = short["replay"]["rounds"][0][0]["replay"]
+    drop = [e["frame"] for e in player["events"] if e["type"] == "keydown" and e["data"]["key"] == "hardDrop"][9]
+    player["frames"] = drop
+    player["events"] = [e for e in player["events"] if e["frame"] <= drop]
+    assert len(rp.parse(short).players[0].placements) == 10
+
+
+def test_spins_by_any_piece_are_counted():
+    from tetrisbot.tetris_engine import Engine
+    engine = Engine({"seed": 1})
+    engine._count("s", "mini", 2, False)
+    engine._count("t", "normal", 2, False)
+    assert engine.clears == {"minitspindoubles": 1, "tspindoubles": 1} and engine.stats["tspins"] == 2

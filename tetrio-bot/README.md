@@ -2,7 +2,7 @@
 
 Learns to place pieces the way one TETR.IO player does, from that player's replays. The goal is similarity, not strength.
 
-**Current state:** the pipeline is built and tested, but it has not seen a real replay. All tests use simulated games, so nothing has been learned about any real player yet.
+**Current state:** real replays are rebuilt and verified, and their play can be described with the `style` command. No model has been trained on a real player yet; that needs more replays.
 
 It runs offline only. Nothing here connects to a TETR.IO game, and it must not be used in live play.
 
@@ -27,7 +27,7 @@ Set `player.username` in `config.toml` first. Run everything from this folder.
 | 4. Build dataset | `python -m tetrisbot dataset` | `data/dataset.npz`; replays that fail the check are left out and listed |
 | 5. Train | `python -m tetrisbot train` | Checkpoints, logs and loss graphs in `runs/<player>/` |
 | 6. Evaluate | `python -m tetrisbot evaluate` | `evaluation.md`, on replays not used for training |
-| 7. Describe style | `python -m tetrisbot style` | `style.md`: habits that differ from opponents' |
+| 7. Describe style | `python -m tetrisbot style` | `style.md`: results and habits of the player and each opponent. Needs only step 2 |
 | 8. Use the bot | `python -m tetrisbot suggest examples/position.json` or `python -m tetrisbot play --show` | One move with its likelihood and timing, or a full offline game |
 
 Step 1 is optional. Files can go straight into `data/inbox/`.

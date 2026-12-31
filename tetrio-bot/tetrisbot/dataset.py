@@ -20,7 +20,7 @@ from .state_encoder import (BOARD_ROWS, canonical_rotation, context_vector, garb
 from .tetris_engine import GARBAGE, all_candidates
 
 SPLITS = ("train", "validation", "test")
-VERSION = 1
+VERSION = 2
 
 
 class DatasetError(RuntimeError):
@@ -104,7 +104,7 @@ def _examples(args) -> tuple[list[dict], dict]:
                 durations.append(duration)
             info["rounds"].append({
                 "user": player.username, "round": player.round_index, "seed": o.get("seed"), "won": player.won,
-                "pieces": len(player.placements),
+                "pieces": len(player.placements), "totals": player.totals,
                 # Rows of garbage received after each piece, so a model can replay the same game.
                 "garbage": [[p.index, [row.index(0) for row in p.after.cells[:p.garbage_added] if 0 in row and GARBAGE in row]]
                             for p in player.placements if p.garbage_added],
@@ -148,7 +148,9 @@ class Dataset:
 
 
 def build(files: list[Path], username: str, validation: float, test: float, seed: int,
-          min_coverage: float = .99, allow_synthetic: bool = False, workers: int | None = None) -> Dataset:
+          min_coverage: float = .99, allow_synthetic: bool = False, workers: int | None = None,
+          split_up: bool = True) -> Dataset:
+    """With split_up=False everything is kept together, for describing play but not for training."""
     if not files:
         raise DatasetError(f"no replay files containing {username}; see: python -m tetrisbot collect")
     with ProcessPoolExecutor(workers) as pool:
@@ -160,7 +162,7 @@ def build(files: list[Path], username: str, validation: float, test: float, seed
     ids = [info["replay"] for _, info in usable]
     if len(set(ids)) != len(ids):
         raise DatasetError("the same replay appears twice")
-    split = split_replays(ids, validation, test, seed)
+    split = split_replays(ids, validation, test, seed) if split_up else {i: "train" for i in ids}
     rows, replay_of = [], []
     for n, (examples, _) in enumerate(usable):
         rows += examples
@@ -168,12 +170,14 @@ def build(files: list[Path], username: str, validation: float, test: float, seed
     a = {k: np.stack([r[k] for r in rows]) for k in ("board", "garbage", "pieces", "context", "pace", "time")}
     a |= {k: np.array([r[k] for r in rows]) for k in ("target", "is_target", "round", "index")}
     a |= {k: np.concatenate([r[k] for r in rows]) for k in rows[0] if k.startswith("c_")}
+    users = sorted({r["user"] for r in rows})
+    a["user"] = np.array([users.index(r["user"]) for r in rows])
     a["offset"] = np.concatenate([[0], np.cumsum([len(r["c_hold"]) for r in rows])])
     a["replay"] = np.array(replay_of)
     a["split"] = np.array([SPLITS.index(split[ids[n]]) for n in replay_of], np.int8)
     for _, info in usable:
         info["split"] = split[info["replay"]]
-    ds = Dataset(a, {"version": VERSION, "username": username, "synthetic": any(i["synthetic"] for i in infos),
+    ds = Dataset(a, {"version": VERSION, "username": username, "users": users, "split_up": split_up, "synthetic": any(i["synthetic"] for i in infos),
                      "replays": [i for _, i in usable], "rejected": [i for i in infos if i not in [u for _, u in usable]]})
     ds.meta["validation"] = validate(ds, min_coverage)
     return ds
@@ -189,7 +193,7 @@ def validate(ds: Dataset, min_coverage: float) -> dict:
     if by_split[0] & by_split[1] or by_split[0] & by_split[2] or by_split[1] & by_split[2]:
         problems.append("a replay is in more than one split")
     for name, s in zip(SPLITS, range(3)):
-        if not (a["is_target"] & (a["split"] == s)).any():
+        if ds.meta["split_up"] and not (a["is_target"] & (a["split"] == s)).any():
             problems.append(f"the {name} split has no examples from {ds.meta['username']}")
     for key in ("context", "pace", "time", "c_placement"):
         if not np.isfinite(a[key]).all():

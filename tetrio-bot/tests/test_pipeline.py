@@ -129,7 +129,8 @@ def test_reports_say_the_data_is_simulated(ds, run):
     games = evaluate.sequence_similarity(ds, run, 1)
     text = evaluate.write_report(result, games, run).read_text()
     assert "SIMULATED" in text and "Whole games" in text
-    assert "Simulated" in style.write_report(ds, run / "style.md", 100).read_text()
+    text = style.write_report(ds, run / "style.md", 100).read_text()
+    assert "Simulated" in text and "synthetic_b" in text  # opponents get their own column
     for name in ("candidate", "direct", "timing", "population"):
         assert (run / f"{name}.csv").exists() and (run / f"{name}.png").stat().st_size > 5000
 
