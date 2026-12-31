@@ -169,7 +169,7 @@ const SDF_INF = 41;
 const DEFAULTS = {
   das: 133, arr: 10, sdf: 20, dcd: 0,
   spins: 'all', lockDelay: 500, startLevel: 1, garbage: 30, next: 5, ghost: 35, volume: 30, mode: 'marathon',
-  leagueType: 'versus', botSpeed: 1.5,
+  leagueType: 'versus', botSpeed: 1.8,
   keys: {
     left: ['ArrowLeft', ''], right: ['ArrowRight', ''], soft: ['ArrowDown', ''], hard: ['Space', ''],
     cw: ['ArrowUp', 'KeyX'], ccw: ['KeyZ', ''], r180: ['KeyA', ''], hold: ['KeyC', 'ShiftLeft'],
@@ -191,7 +191,7 @@ const SLIDERS = {
   gameplay: [
     ['lockDelay', 'Lock delay', 'Time on the ground before a piece locks', 100, 2000, 50, ms],
     ['startLevel', 'Starting level', 'Marathon only, from the next game', 1, 20, 1, String],
-    ['botSpeed', 'Bot speed', 'League versus, pieces per second, from the next game', .5, 4, .1, v => v.toFixed(1)],
+    ['botSpeed', 'Bot speed', 'League versus, pieces per second, from the next game; SS players average about 1.8', .5, 4, .1, v => v.toFixed(1)],
     ['garbage', 'Incoming garbage', 'League survival, lines per minute, from the next game', 0, 120, 5, v => v || 'Off'],
     ['next', 'Next pieces', '', 1, 6, 1, String],
     ['ghost', 'Ghost piece', '', 0, 100, 5, v => v ? v + '%' : 'Off'],
@@ -536,10 +536,12 @@ function step(dt) {
 }
 
 // ---------- Bot ----------
-/* A stand-in opponent with a generic style. It plays its own game by the rules above, on the
-   same pieces, and only sees what a player sees: its board, hold and five next pieces.
-   It searches three pieces ahead and keeps the most promising boards at each step. */
-const FULL = (1 << COLS) - 1, BOT_ROWS = 26, BEAM = 14, BOT_DEPTH = 3, KEY_TIME = 32;
+/* It plays its own game by the rules above, on the same pieces, and only sees what a player
+   sees: its board, hold and next pieces. It does not look for the best move. It weighs every
+   placement as SS-rank players did in real replays, and picks in proportion to that. */
+const FULL = (1 << COLS) - 1, BOT_ROWS = 26, KEY_TIME = 32;
+// Time per piece compared with the average, spread as in the same replays.
+const PACE = [.4, .47, .53, .57, .61, .65, .69, .73, .78, .82, .87, .92, .97, 1.03, 1.1, 1.18, 1.3, 1.5, 1.85, 2.9];
 
 // Runs one of the functions above for the bot's game instead of the player's.
 function asBot(run) {
@@ -608,97 +610,161 @@ function reach(rows, type, x, y, r) {
   return [...found.values()];
 }
 
-// How healthy a board looks; higher is better.
-function judge(rows) {
+// What a board looks like to the bot.
+function survey(rows) {
   const heights = Array(COLS).fill(0);
-  let top = 0, holes = 0, buried = 0, edges = 0, slots = 0;
+  let top = 0, holes = 0, buried = 0, edges = 0, slots = 0, ready = 0, holeRows = 0;
   for (let y = 0; y < BOT_ROWS && rows[y]; y++) {
     top = y + 1;
     for (let x = 0; x < COLS; x++) if (rows[y] >> x & 1) heights[x] = top;
     const walled = rows[y] << 1 | 1 | 1 << (COLS + 1);
     for (let d = (walled ^ walled >> 1) & (1 << (COLS + 1)) - 1; d; d &= d - 1) edges++;
+    const gap = FULL ^ rows[y];
+    if (!(gap & gap - 1)) ready++;
   }
-  for (let x = 0; x < COLS; x++) for (let y = 0; y < heights[x]; y++) if (!(rows[y] >> x & 1)) { holes++; buried += Math.min(heights[x] - y, 4); }
+  for (let y = 0; y < top; y++) {
+    let any = 0;
+    for (let x = 0; x < COLS; x++) if (y < heights[x] && !(rows[y] >> x & 1)) { holes++; any = 1; buried += Math.min(heights[x] - y, 6); }
+    holeRows += any;
+  }
   let well = 0;
   for (let x = 1; x < COLS; x++) if (heights[x] < heights[well]) well = x;
-  let bumps = 0, last = -1;
+  const beside = Math.min(well ? heights[well - 1] : 99, well < COLS - 1 ? heights[well + 1] : 99);
+  let bumps = 0, steep = 0, last = -1, open4 = 0;
   for (let x = 0; x < COLS; x++) {
     if (x === well) continue;
-    if (last >= 0) { const d = Math.abs(heights[x] - last); bumps += d + (d > 2 ? d : 0); }
+    if (last >= 0) { const d = Math.abs(heights[x] - last); bumps += d; if (d > 2) steep++; }
     last = heights[x];
   }
-  // A notch a T can spin into: worth more the closer its two rows are to clearing.
+  // Rows a long piece in the well would clear right now.
+  for (let y = heights[well]; y < heights[well] + 4 && rows[y] === (FULL ^ 1 << well); y++) open4++;
+  // A notch a T can spin into, and how many of its two rows would clear.
   for (let y = 0; y + 2 < BOT_ROWS && rows[y]; y++) for (let x = 1; x < COLS - 1; x++) {
     const hole = 1 << x, wide = 7 << (x - 1);
     if (rows[y] & hole || rows[y + 1] & wide || (rows[y] & wide) !== (wide ^ hole) || rows[y + 2] & hole) continue;
     const roof = rows[y + 2] & wide;
     if (!roof || roof === (wide ^ hole) || heights[x] > y) continue;
-    slots = Math.max(slots, 1.2 + (rows[y] === (FULL ^ hole) ? 1.6 : 0) + (rows[y + 1] === (FULL ^ wide) ? 1.6 : 0));
+    slots = Math.max(slots, 1 + (rows[y] === (FULL ^ hole)) + (rows[y + 1] === (FULL ^ wide)));
   }
   const mean = heights.reduce((a, b) => a + b) / COLS;
-  return slots - .9 * holes - .25 * buried - .22 * bumps - .13 * edges - .12 * mean - .25 * Math.max(0, top - 9) - 1.5 * Math.max(0, top - 14);
+  return { heights, top, mean, holes, buried, edges, slots, ready, holeRows, well, depth: Math.max(0, beside - heights[well]), bumps, steep, open4 };
 }
 
-// Yields after each board it expands, so the work can be spread over several frames.
-function* search() {
-  const board = g.board.slice(0, BOT_ROWS).map(row => row.reduce((bits, c, x) => c ? bits | 1 << x : bits, 0));
-  const { x, y, r, type } = g.piece, queue = g.queue.slice(0, 5);
-  let beam = [{ rows: board, now: type, hold: g.hold, next: 0, b2b: g.b2b, combo: g.combo, gain: 0, first: null }];
-  let best = null;
-  for (let depth = 0; depth < BOT_DEPTH; depth++) {
-    const grown = new Map();
-    for (const node of beam) {
-      let height = 0;
-      while (height < BOT_ROWS && node.rows[height]) height++;
-      const options = [[node.now, node.hold, node.next, false]];
-      if (node.hold) { if (node.hold !== node.now) options.push([node.hold, node.now, node.next, true]); }
-      else if (queue[node.next]) options.push([queue[node.next], node.now, node.next + 1, true]);
-      for (const [piece, hold, next, held] of options) {
-        const root = !depth && !held;
-        const spots = reach(node.rows, piece, root ? x : piece === 'O' ? 4 : 3, root ? y : depth ? Math.min(VISIBLE + 1, height + 3) : VISIBLE + 1, root ? r : 0);
-        for (const spot of spots) {
-          const rows = node.rows.slice();
-          for (const [w, bits] of MASKS[piece][spot.r][spot.x + 2]) rows[spot.y - w] |= bits;
-          const left = rows.filter(bits => bits !== FULL), n = BOT_ROWS - left.length;
-          while (left.length < BOT_ROWS) left.push(0);
-          let { b2b, combo, gain } = node;
-          if (n) {
-            const clear = !left[0];
-            combo++;
-            if (spot.spin || n === 4 || clear) b2b += clear ? ALL_CLEAR_B2B : 1;
-            else { gain += surgeSize(b2b) * .8 - (b2b > 0 ? .8 : 0); b2b = -1; }
-            gain += clearAttack(SPINS[spot.spin], n, b2b, combo) + (clear ? ALL_CLEAR : 0) + (b2b > 0 ? .5 : 0) - .35;
-          } else combo = -1;
-          if (piece === 'T' && spot.spin !== 2) gain -= .7; // keep T pieces for spins
-          const value = gain + judge(left), id = left.join() + hold + next;
-          if (grown.has(id) && grown.get(id).value >= value) continue;
-          grown.set(id, { rows: left, now: queue[next], hold, next: next + 1, b2b, combo, gain, value, first: node.first || { ...spot, type: piece, held } });
-        }
+// Everything the bot weighs about one possible placement: the board it leaves, what it
+// clears, what the next piece could then do, and the situation it is made in.
+function weigh(was, now, m) {
+  const { n, spin, piece, dug, attack, held, b2b, combo, incoming, low, tSoon, iSoon, next } = m;
+  return [
+    now.top / 10, now.mean / 10, now.holes / 5, now.buried / 20, now.edges / 40, now.bumps / 10, now.steep / 3, now.depth / 5,
+    now.slots / 3, now.ready / 4, now.holeRows / 5, now.open4 / 4, now.well === 0 || now.well === COLS - 1 ? 1 : 0,
+    (now.holes - was.holes) / 2, (now.buried - was.buried) / 8, (now.bumps - was.bumps) / 5, (now.edges - was.edges) / 8,
+    (now.slots - was.slots) / 2, (now.open4 - was.open4) / 2, (now.depth - was.depth) / 3, (now.top - was.top) / 3, (now.holeRows - was.holeRows) / 2,
+    n === 1 ? 1 : 0, n === 2 ? 1 : 0, n === 3 ? 1 : 0, n === 4 ? 1 : 0, spin === 1 ? 1 : 0, spin === 2 ? 1 : 0, spin && n ? 1 : 0,
+    attack / 4, dug / 2, held ? 1 : 0, piece === 'T' && !(spin && n) ? 1 : 0, piece === 'I' && n < 4 ? 1 : 0, low / 10, (low - was.mean) / 5,
+    was.top / 10, was.holes / 5, was.slots / 3, was.open4 / 4, incoming / 8, Math.max(b2b, 0) / 4, Math.max(combo, 0) / 4,
+    b2b >= 0 && n && !spin && n < 4 ? 1 : 0, tSoon ? now.slots / 3 : 0, iSoon ? now.open4 / 4 : 0,
+    next.attack / 4, next.holes / 2, next.lines / 4,
+  ];
+}
+
+function drop(rows, piece, spot) {
+  const after = rows.slice();
+  for (const [w, bits] of MASKS[piece][spot.r][spot.x + 2]) after[spot.y - w] |= bits;
+  const left = after.filter(bits => bits !== FULL);
+  while (left.length < BOT_ROWS) left.push(0);
+  return left;
+}
+const holesIn = rows => {
+  let covered = 0, n = 0;
+  for (let y = BOT_ROWS - 1; y >= 0; y--) { for (let h = covered & ~rows[y]; h; h &= h - 1) n++; covered |= rows[y]; }
+  return n;
+};
+
+// Yields after each placement it weighs, so the work can be spread over several frames.
+function* consider({ rows, dirty, type, x, y, r, hold, queue, b2b, combo, incoming }) {
+  const was = survey(rows), out = [], options = [[type, false, queue[0]]];
+  const other = hold || queue[0];
+  if (other && other !== type) options.push([other, true, hold ? queue[0] : queue[1]]);
+  for (const [piece, held, following] of options) {
+    const soon = [...queue.slice(held && !hold ? 1 : 0, 4), held ? type : hold];
+    for (const spot of reach(rows, piece, held ? (piece === 'O' ? 4 : 3) : x, held ? VISIBLE + 1 : y, held ? 0 : r)) {
+      const shape = MASKS[piece][spot.r][spot.x + 2], left = drop(rows, piece, spot);
+      let n = 0, dug = 0, low = 99;
+      for (const [w, bits] of shape) {
+        low = Math.min(low, spot.y - w);
+        if ((rows[spot.y - w] | bits) === FULL) { n++; dug += dirty[spot.y - w]; }
       }
-      yield best;
+      const chain = n && (spot.spin || n === 4) ? b2b + 1 : n ? -1 : b2b;
+      const attack = n ? clearAttack(SPINS[spot.spin], n, chain, combo + 1) + (chain < 0 ? surgeSize(b2b) : 0) + (left[0] ? 0 : ALL_CLEAR) : 0;
+      const next = { attack: 0, lines: 0, holes: 99 }, base = holesIn(left);
+      if (following) for (const then of reach(left, following, following === 'O' ? 4 : 3, VISIBLE + 1, 0)) {
+        let lines = 0;
+        for (const [w, bits] of MASKS[following][then.r][then.x + 2]) if ((left[then.y - w] | bits) === FULL) lines++;
+        if (lines) next.attack = Math.max(next.attack, ATTACK[SPINS[then.spin] || 'none'][lines]);
+        next.lines = Math.max(next.lines, lines);
+        next.holes = Math.min(next.holes, holesIn(drop(left, following, then)) - base);
+      }
+      if (next.holes === 99) next.holes = 4;
+      const now = survey(left);
+      out.push({ ...spot, type: piece, held, plan: intent(was, now, n, spot.spin, piece), facts: weigh(was, now, {
+        n, spin: spot.spin, piece, dug, attack, held, b2b, combo, incoming, low, tSoon: soon.includes('T'), iSoon: soon.includes('I'), next }) });
+      yield out;
     }
-    beam = [...grown.values()].sort((a, b) => b.value - a.value).slice(0, BEAM);
-    if (!beam.length) break;
-    best = beam[0].first;
-    if (!beam[0].now) break;
   }
-  return best;
+  return out;
 }
 
-function botThink() {
-  const pace = 1000 / g.bot.speed;
-  Object.assign(g.bot, { search: null, choice: null, keys: null, wait: pace * (.7 + .6 * Math.random()) });
+// Learned from 3,732 placements by three SS-rank players: how likely each option is to be the
+// one a person takes. `direct` weighs each fact in weigh(); `hidden` and `out` combine them.
+const BRAIN = {"direct":[0.189,0.182,0.091,0.133,-0.324,-0.092,0.004,-0.114,-0.013,0.468,-0.002,-0.103,-0.145,0.091,0.133,-0.092,-0.324,-0.013,-0.103,-0.114,0.189,-0.002,-0.149,-0.071,-0.085,-0.153,-0.422,-0.289,-0.048,0.117,0.146,-0.299,-0.51,-0.568,0.157,0.157,-0.046,-0.1,0.008,-0.008,-0.0,0.02,0.006,-0.054,0.405,0.122,0.268,-0.139,0.204],"hidden":[[-0.059,-0.079,0.188,-0.1,0.632,0.54,0.229,0.016,-0.048,-0.393,0.145,-0.097,-0.008,0.113,-0.097,0.127,1.017,-0.063,0.094,0.17,0.05,0.224,0.219,-0.337,0.059,0.532,0.626,0.269,-0.213,-0.359,-0.369,0.078,0.41,0.9,-0.122,0.091,-0.092,-0.113,0.246,-0.243,0.095,0.04,-0.11,0.397,-0.475,-0.382,-0.22,0.071,-0.005,0.193],[-0.148,-0.007,0.133,0.135,0.266,-0.281,-0.076,-0.041,-0.137,0.039,0.18,0.079,-0.258,0.301,0.074,-0.114,0.568,-0.372,-0.104,-0.173,-0.655,0.032,0.49,0.124,0.189,0.28,0.166,-0.052,-0.281,-0.269,-0.279,0.116,0.122,0.264,0.152,-0.025,0.198,-0.211,0.536,0.195,0.363,-0.368,0.178,0.305,-0.358,-0.08,-0.175,-0.047,0.052,-0.435],[0.088,-0.051,-0.098,-0.075,-0.309,0.21,-0.09,0.116,-0.09,-0.023,-0.127,-0.084,0.3,-0.155,-0.005,0.1,-0.748,0.535,-0.351,-0.042,0.478,0.054,0.272,0.787,-0.092,-0.021,-0.027,-0.441,0.243,0.744,0.156,0.148,-0.41,-0.085,-0.199,-0.344,0.021,0.25,-1.01,0.089,-0.558,0.199,-0.937,0.11,0.422,0.189,0.041,-0.083,0.082,0.619],[0.017,0.007,-0.089,-0.064,-0.226,0.343,-0.158,0.041,-0.039,-0.061,-0.147,0.003,0.225,-0.132,-0.015,-0.029,-0.657,0.373,-0.217,-0.001,0.298,0.065,0.566,0.109,-0.084,0.007,-0.055,0.033,0.418,0.849,0.14,0.015,-0.281,-0.131,-0.239,-0.42,0.016,0.283,-0.748,-0.023,-0.348,0.562,-0.888,0.239,0.46,0.269,-0.013,-0.081,0.1,0.554],[0.076,0.155,-0.046,0.001,-0.184,0.223,0.042,0.259,0.176,-0.08,-0.09,-0.108,-0.015,-0.917,-0.708,-0.206,-0.637,0.593,0.204,0.398,0.273,-0.626,-0.222,-0.065,-0.134,-0.281,-0.148,-0.162,0.112,0.15,0.03,-0.088,-0.079,-0.111,-0.091,-0.142,-0.023,0.36,-0.727,-0.139,0.226,0.191,0.078,-0.277,0.561,0.044,0.014,0.055,-0.108,0.195],[-0.121,-0.115,0.052,-0.011,0.244,-0.3,-0.106,-0.188,-0.302,0.063,0.124,0.012,-0.055,0.975,0.682,-0.053,0.519,-0.637,-0.12,-0.358,-0.33,0.686,0.267,0.286,0.187,0.293,0.111,0.074,-0.15,-0.175,-0.007,0.167,0.077,0.218,0.223,0.075,-0.095,-0.527,0.875,0.285,-0.189,-0.345,0.094,0.37,-0.517,-0.0,-0.053,-0.282,0.281,-0.308],[-0.135,-0.096,0.12,0.115,0.185,-0.502,-0.199,-0.105,-0.018,0.012,0.126,0.122,-0.011,0.74,0.655,-0.381,0.378,-0.534,-0.325,-0.379,-0.516,0.553,0.354,0.223,0.173,0.251,0.068,-0.126,-0.076,-0.33,-0.203,-0.18,-0.283,0.179,0.301,0.32,0.085,-0.261,0.848,0.403,-0.025,-0.389,0.121,0.174,-0.326,-0.012,0.232,0.513,-0.113,-0.567],[-0.109,-0.024,-0.032,0.146,0.283,-0.285,0.043,-0.111,0.005,0.132,0.064,0.042,-0.29,-0.079,0.066,0.152,0.65,-0.331,-0.044,-0.09,-0.362,-0.231,-0.874,-0.624,-0.083,0.104,0.258,0.267,-0.374,-0.988,-0.299,-0.12,0.434,-0.041,0.178,0.399,-0.051,-0.137,0.658,-0.031,0.547,-0.343,1.302,-0.472,-0.505,-0.455,-0.189,-0.009,-0.286,-0.554],[-0.209,-0.085,0.07,-0.043,0.324,-0.285,0.02,-0.227,-0.351,0.115,0.178,0.073,0.045,0.912,0.725,0.126,0.783,-0.682,-0.158,-0.411,-0.379,0.667,0.196,0.24,0.209,0.27,0.081,-0.195,-0.177,-0.207,0.001,0.115,0.018,0.161,0.083,0.04,0.032,-0.505,0.761,0.04,-0.242,-0.287,-0.146,0.269,-0.537,-0.083,-0.049,-0.165,0.115,-0.134],[-0.096,-0.041,0.092,0.035,0.312,-0.191,0.058,-0.307,0.155,0.15,0.115,0.023,-0.117,1.226,0.913,0.306,0.929,-0.263,-0.025,-0.261,-0.157,0.905,-0.048,-0.324,0.267,0.207,-0.18,0.508,0.268,-0.282,-0.193,0.128,0.09,-0.17,0.142,0.306,0.011,-0.432,0.857,-0.073,-0.048,-0.109,0.343,-0.283,-0.41,-0.256,-0.056,-0.052,-0.004,-0.301],[-0.194,-0.205,0.045,-0.138,0.444,-0.043,-0.06,-0.01,0.118,-0.3,0.222,-0.071,0.079,0.038,-0.244,-0.035,0.665,-0.066,0.023,-0.086,-0.348,0.137,0.28,-0.068,0.085,0.229,0.509,0.277,-0.142,-0.204,-0.129,0.229,0.503,0.515,-0.268,-0.366,0.003,-0.103,0.417,-0.019,-0.377,0.114,-0.809,0.052,-0.402,-0.057,-0.063,0.429,0.035,0.068],[0.103,0.042,-0.011,-0.14,-0.283,0.331,-0.013,0.129,-0.002,-0.072,-0.032,-0.039,0.118,-0.601,-0.501,-0.065,-0.716,0.419,-0.015,0.251,0.147,-0.298,0.336,0.152,-0.24,-0.198,0.288,-0.179,0.243,0.486,0.359,0.015,-0.104,0.075,-0.236,-0.714,-0.018,0.257,-0.69,-0.207,-0.191,0.492,-0.729,0.374,0.506,0.176,-0.103,-0.192,-0.032,0.576],[0.058,-0.083,-0.031,-0.09,-0.264,0.309,-0.113,0.113,0.053,-0.118,-0.071,-0.069,0.253,-0.111,0.021,0.257,-0.85,0.329,-0.169,-0.089,0.692,-0.022,0.365,0.199,-0.068,-0.118,-0.535,-0.061,0.555,0.887,0.194,0.115,-0.381,-0.345,-0.187,-0.31,0.014,0.223,-0.817,0.076,-0.359,0.72,-0.835,0.157,0.371,0.251,0.07,0.063,0.16,0.573],[-0.128,-0.121,0.099,0.092,0.257,-0.317,-0.102,-0.056,-0.032,-0.086,0.178,0.015,-0.037,0.69,0.502,-0.028,0.411,-0.39,-0.179,-0.268,-0.35,0.542,0.176,0.232,0.13,0.204,-0.009,-0.237,-0.108,-0.276,-0.15,0.08,0.061,0.18,0.278,0.086,-0.018,-0.409,0.811,0.241,-0.12,-0.522,-0.083,0.117,-0.403,-0.013,0.213,0.564,0.065,-0.29],[0.177,0.034,-0.059,-0.077,-0.232,0.283,0.074,0.312,0.147,-0.059,-0.063,0.043,-0.259,-0.859,-0.708,-0.36,-0.668,0.52,0.356,0.494,0.243,-0.686,0.394,-0.31,-0.262,-0.287,0.229,0.185,0.439,0.311,0.188,-0.057,0.003,-0.177,-0.248,-0.264,-0.031,0.453,-0.553,-0.246,0.148,0.448,-0.184,0.074,0.42,0.113,-0.13,-0.335,-0.084,0.355],[0.074,0.03,-0.033,-0.111,-0.232,0.232,0.033,0.201,0.063,0.014,-0.124,-0.045,-0.138,-0.712,-0.554,-0.221,-0.569,0.274,0.305,0.34,0.261,-0.359,0.289,-0.234,-0.194,-0.276,-0.012,0.196,0.42,0.168,0.281,-0.031,-0.066,-0.071,-0.232,-0.258,0.128,0.347,-0.713,-0.282,0.088,0.387,-0.142,-0.08,0.396,0.167,-0.191,-0.567,-0.035,0.331]],"out":[-0.862,-0.345,0.52,0.451,0.296,-0.385,-0.427,-0.688,-0.447,-0.483,-0.735,0.338,0.783,-0.219,0.362,0.257]};
+function appeal(facts) {
+  let sum = 0;
+  for (let i = 0; i < facts.length; i++) sum += BRAIN.direct[i] * facts[i];
+  BRAIN.hidden.forEach((weights, k) => {
+    let v = weights[facts.length];
+    for (let i = 0; i < facts.length; i++) v += weights[i] * facts[i];
+    sum += BRAIN.out[k] * Math.tanh(v);
+  });
+  return sum;
 }
-// Continues the search until it is done or the time is up.
+// Picks in proportion to how often a person would, so it varies and errs the way they do.
+function choose(options) {
+  const heat = Math.max(...g.board.map((row, y) => row.some(Boolean) ? y + 1 : 0)) >= PLAN.until ? PLAN.focus : HEAT; // danger sharpens choices
+  const scores = options.map(o => appeal(o.facts) + o.plan), best = Math.max(...scores);
+  const odds = scores.map(v => Math.exp((v - best) / heat));
+  let left = Math.random() * odds.reduce((a, b) => a + b, 0);
+  return options[odds.findIndex(v => (left -= v) <= 0)] || options[scores.indexOf(best)];
+}
+const HEAT = .45;
+// One placement at a time says little about where a player is heading, so whole games came out
+// with too few quads and T-spins. HEAT and these nudges were set so that full games match the replays.
+// To redo this with other replays, see tetrio-bot/tools/league/README.md.
+const PLAN = { small: .5, quad: 2, tspin: 1.6, slot: .4, ready: .3, wasteT: .4, until: 12, focus: .2 };
+function intent(was, now, n, spin, piece) {
+  const calm = Math.max(0, Math.min(1, (PLAN.until - was.top) / 4)); // plans give way as the stack gets high
+  return calm * ((n && n < 3 && !spin ? -PLAN.small : 0) + PLAN.slot * (now.slots - was.slots) + PLAN.ready * (now.open4 - was.open4)
+    - (piece === 'T' && !(spin && n) ? PLAN.wasteT : 0)) + (n === 4 ? PLAN.quad : 0) + (spin === 2 && n ? PLAN.tspin * n : 0);
+}
+
+const boardBits = () => g.board.slice(0, BOT_ROWS).map(row => row.reduce((bits, c, x) => c ? bits | 1 << x : bits, 0));
+function botThink() {
+  Object.assign(g.bot, { search: null, choice: null, done: false, keys: null, wait: 1000 / g.bot.speed * PACE[Math.floor(Math.random() * PACE.length)] });
+}
+// Continues thinking until it is done or the time is up.
 function searchFor(budget) {
-  const b = g.bot;
-  if (!g.piece || b.keys || b.done === g.piece) return;
-  b.search ||= search();
+  const b = g.bot, p = g.piece;
+  if (!p || b.done) return;
+  b.search ||= consider({
+    rows: boardBits(), dirty: g.board.slice(0, BOT_ROWS).map(row => row.includes('garbage') ? 1 : 0),
+    type: p.type, x: p.x, y: p.y, r: p.r, hold: g.hold, queue: g.queue.slice(0, 5), b2b: g.b2b, combo: g.combo, incoming: incomingLines(),
+  });
   const until = performance.now() + budget;
   do {
     const { value, done } = b.search.next();
-    b.choice = value || b.choice;
-    if (done) { b.done = g.piece; return; }
+    if (!done) continue;
+    b.done = true;
+    b.choice = value.length ? choose(value) : null;
+    return;
   } while (performance.now() < until);
 }
 function stepBot(dt) {
@@ -710,7 +776,7 @@ function stepBot(dt) {
     // Falls like any piece while the bot thinks.
     for (p.fall += leagueGravity() * dt; p.fall >= 1; p.fall--) if (!grounded(p)) p.y--;
     if (b.wait > KEY_TIME * 5) return;
-    searchFor(Infinity);
+    if (!b.done) return; // still thinking; frame() carries on so the player's board stays smooth
     b.keys = botKeys();
   }
   if (b.wait > KEY_TIME * b.keys.length) return;
@@ -723,7 +789,7 @@ function stepBot(dt) {
 }
 // The key presses for the chosen spot, worked out from where the piece is now.
 function botKeys() {
-  const { choice } = g.bot, rows = g.board.slice(0, BOT_ROWS).map(row => row.reduce((bits, c, x) => c ? bits | 1 << x : bits, 0));
+  const { choice } = g.bot, rows = boardBits();
   if (!choice) return [];
   const from = choice.held ? { x: choice.type === 'O' ? 4 : 3, y: VISIBLE + 1, r: 0 } : g.piece;
   const same = s => s.x === choice.x && s.y === choice.y && s.r === choice.r && s.spin === choice.spin;
@@ -1127,8 +1193,8 @@ function drawBot(foe) {
     ctx.fillStyle = a.landsAt <= foe.time ? '#ff4b4b' : '#8c3a3e';
     ctx.fillRect(left - .32 * C, floor - to * s + 1, .2 * C, (to - from) * s - 2);
   }
-  const size = BOT_SIZE < .6 ? .8 : .65, x = left / C, line = top / C - 2.4 * s / C - .3; // clear of a piece above the well
-  text('Generic bot', x, line - size * 1.3, .74, '#eceef2', true);
+  const size = .65, x = left / C, line = top / C - 2.4 * s / C - .3; // clear of a piece above the well
+  text('SS-style bot', x, line - size * 1.3, .74, '#eceef2', true);
   numberText(`${(foe.attack / Math.max(1, foe.time) * 60000).toFixed(0)} attack/min`, x, line, size, '#a0a6b4');
 }
 // Lightens a piece color enough to read as text on the dark page.
@@ -1136,7 +1202,7 @@ const tint = hex => `color-mix(in srgb, ${hex} 65%, white)`;
 
 function frame() {
   advance();
-  if (phase === 'playing' && g.rival) asBot(() => searchFor(3));
+  if (phase === 'playing' && g.rival) asBot(() => searchFor(4));
   draw();
   requestAnimationFrame(frame);
 }
