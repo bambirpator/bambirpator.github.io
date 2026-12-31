@@ -68,6 +68,7 @@ In a one-minute simulated test the bot averaged 24.6 frames per piece and its pl
 ## Known uncertainties
 
 - **No real replay has been parsed yet.** The layout comes from typings, so a real file may need small parser changes.
+- **Replays expire.** On 31 December 2026 the API listed 2,000 league matches for the configured player and only 46 still had a replay. Save files promptly, and run `collect` again after new games.
 - **Older replays.** Garbage rules changed on 6 May 2025. Earlier replays are rejected.
 - **Spin after a sideways move.** The reference engine keeps a spin when the piece then slides; the game may not. The parser tries both and keeps the one that fits the file's totals.
 - **Unsupported rules** (other bags, boards or kick sets) are rejected by name.
