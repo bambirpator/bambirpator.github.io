@@ -395,9 +395,9 @@ function spawn(type) {
   };
   if (g.bot) { if (!g.holdUsed) botThink(); }
   else input.dcd = cfg.dcd;
-  // TETR.IO pieces appear one row higher, so in League that row has to be free as well,
+  // TETR.IO pieces appear one row higher, so that row has to be free as well,
   // except right after a clear, when it lets a piece in above the blocks.
-  const tight = g.mode === 'league' && !g.log.at(-1)?.lines && !fits(g.piece, 0, 1);
+  const tight = g.mode !== 'zen' && !g.log.at(-1)?.lines && !fits(g.piece, 0, 1);
   if (tight || !fits(g.piece)) {
     if (g.mode !== 'zen') return endGame(false);
     g.board = Array.from({ length: ROWS }, emptyRow);
@@ -602,22 +602,24 @@ function step(dt) {
    sees: its board, hold and next pieces. It does not look for the best move. It weighs every
    placement as SS-rank players did in real replays, and picks in proportion to that. */
 const FULL = (1 << COLS) - 1, BOT_ROWS = 26, KEY_TIME = 32;
-// speed: pieces per second. heat: how freely it strays from its favourite placement.
+// speed: pieces per second after the opener. heat: how freely it strays from its favourite placement.
 // aim: how hard it works towards quads and T-spins. bite: how much it wants to attack rather than
 // just clear, and to keep its back-to-back chain. ahead: how many of its favourite placements it
 // follows one piece further, and trust: how much that counts. leave: how much it puts off digging while its stack is low.
 // book: how often it plays an opener.
 const RANKS = {
-  'A-': { speed: 1.22, heat: .85, aim: .35, bite: 0, ahead: 0, trust: 0, leave: 1.6, book: .15 },
-  'A': { speed: 1.29, heat: .78, aim: .45, bite: 0, ahead: 0, trust: 0, leave: 1.8, book: .25 },
-  'A+': { speed: 1.38, heat: .65, aim: .6, bite: 0, ahead: 0, trust: 0, leave: 2, book: .35 },
-  'S-': { speed: 1.5, heat: .6, aim: .65, bite: 0, ahead: 0, trust: 0, leave: 1.9, book: .5 },
-  'S': { speed: 1.62, heat: .5, aim: .9, bite: .1, ahead: 2, trust: .3, leave: 2.2, book: .65 },
-  'S+': { speed: 1.79, heat: .45, aim: 1.1, bite: .2, ahead: 2, trust: .5, leave: 2.2, book: .8 },
-  'SS': { speed: 2.01, heat: .4, aim: 1.2, bite: .3, ahead: 3, trust: .6, leave: 2.5, book: 1 },
-  'U': { speed: 2.4, heat: .12, aim: 1.5, bite: .7, ahead: 8, trust: 1, leave: 1, book: 1 },
+  'A-': { speed: 1.14, heat: .8, aim: .4, bite: 0, ahead: 0, trust: 0, leave: 1.6, book: .15 },
+  'A': { speed: 1.19, heat: .72, aim: .5, bite: 0, ahead: 0, trust: 0, leave: 1.8, book: .25 },
+  'A+': { speed: 1.265, heat: .6, aim: .7, bite: 0, ahead: 0, trust: 0, leave: 2, book: .35 },
+  'S-': { speed: 1.395, heat: .54, aim: .8, bite: 0, ahead: 0, trust: 0, leave: 2.1, book: .5 },
+  'S': { speed: 1.47, heat: .5, aim: .9, bite: .1, ahead: 2, trust: .3, leave: 2.5, book: .65 },
+  'S+': { speed: 1.66, heat: .45, aim: 1.1, bite: .2, ahead: 2, trust: .45, leave: 2.7, book: .8 },
+  'SS': { speed: 1.82, heat: .36, aim: 1.2, bite: .4, ahead: 3, trust: .6, leave: 2.8, book: 1 },
+  'U': { speed: 2.25, heat: .25, aim: 1.5, bite: .7, ahead: 8, trust: .7, leave: 1, book: 1 },
 };
 const botOf = rank => ({ rank, ...RANKS[rank], book: Math.random() < RANKS[rank].book ? {} : { over: true } });
+// The opener, and the first two bags without one, are played this much faster than the rank's average.
+const OPENER_PACE = 1.5;
 // Averages of TETR.IO players at each rank: APM, pieces per second, VS (ch.tetr.io, December 2026).
 const RANK_AVERAGES = {
   'A-': [26, 1.22, 56], 'A': [30, 1.29, 63], 'A+': [35, 1.38, 74], 'S-': [41, 1.5, 88],
@@ -664,34 +666,56 @@ function spinAt(rows, type, r, x, y, kick) {
 }
 
 // Every place the piece can come to rest, with the moves that lead there.
+const FITS = [0, 1, 2, 3].map(() => new Int32Array(BOT_ROWS)), visited = new Uint32Array(BOT_ROWS * 144);
+let visit = 0;
 function reach(rows, type, x, y, r) {
   if (!open(rows, type, r, x, y)) return [];
-  const first = { x, y, r, spin: 0, from: null, key: '' }, seen = new Set(), found = new Map(), todo = [first];
-  const visit = (nx, ny, nr, spin, from, key) => {
+  // FITS[r][y]: bit x + 2 is set if the piece fits there. Kicks go up two rows at most.
+  const high = Math.min(BOT_ROWS, y + 3 * 2);
+  for (let turn = 0; turn < 4; turn++) for (let h = 0; h < high; h++) {
+    let ok = (1 << COLS + 2) - 1;
+    for (const [c, w] of SHAPES[type][turn]) {
+      const row = h - w < 0 ? -1 : rows[h - w] << 2 | 3 | -1 << COLS + 2; // walls count as filled
+      ok &= ~(row >> c);
+    }
+    FITS[turn][h] = ok;
+  }
+  const fitsAt = (turn, cx, cy) => cx >= -2 && cy >= 0 && cy < high && FITS[turn][cy] >> cx + 2 & 1;
+  const found = new Map(), todo = [{ x, y, r, spin: 0, from: null, key: '' }], table = type === 'I' ? KICKS_I : KICKS;
+  visit++;
+  const add = (nx, ny, nr, spin, from, key) => {
     const id = ((ny * 12 + nx + 2) * 4 + nr) * 3 + spin;
-    if (seen.has(id)) return;
-    seen.add(id);
+    if (visited[id] === visit) return;
+    visited[id] = visit;
     todo.push({ x: nx, y: ny, r: nr, spin, from, key });
   };
-  seen.add(((y * 12 + x + 2) * 4 + r) * 3);
+  visited[((y * 12 + x + 2) * 4 + r) * 3] = visit;
   for (let i = 0; i < todo.length; i++) {
     const s = todo[i];
-    for (const [key, dx] of [['left', -1], ['right', 1]]) if (open(rows, type, s.r, s.x + dx, s.y)) visit(s.x + dx, s.y, s.r, 0, s, key);
+    if (fitsAt(s.r, s.x - 1, s.y)) add(s.x - 1, s.y, s.r, 0, s, 'left');
+    if (fitsAt(s.r, s.x + 1, s.y)) add(s.x + 1, s.y, s.r, 0, s, 'right');
     if (type !== 'O') for (const [key, turn] of TURNS) {
-      const to = (s.r + turn) % 4, kicks = (type === 'I' ? KICKS_I : turn === 2 ? KICKS_180 : KICKS)[`${s.r}${to}`];
-      const k = kicks.findIndex(([dx, dy]) => open(rows, type, to, s.x + dx, s.y + dy));
-      if (k < 0) continue;
-      const nx = s.x + kicks[k][0], ny = s.y + kicks[k][1];
-      visit(nx, ny, to, spinAt(rows, type, to, nx, ny, turn === 2 ? 0 : k), s, key);
+      const to = (s.r + turn) % 4, kicks = (turn === 2 && type !== 'I' ? KICKS_180 : table)[KICK_KEYS[s.r][to]];
+      for (let k = 0; k < kicks.length; k++) {
+        const nx = s.x + kicks[k][0], ny = s.y + kicks[k][1];
+        if (!fitsAt(to, nx, ny)) continue;
+        // A spin has no room to the sides or is a T with blocks around it; in the open it is neither.
+        const free = type !== 'T' && fitsAt(to, nx, ny - 1);
+        add(nx, ny, to, free ? 0 : spinAt(rows, type, to, nx, ny, turn === 2 ? 0 : k), s, key);
+        break;
+      }
     }
-    if (open(rows, type, s.r, s.x, s.y - 1)) visit(s.x, s.y - 1, s.r, 0, s, 'down');
+    if (fitsAt(s.r, s.x, s.y - 1)) add(s.x, s.y - 1, s.r, 0, s, 'down');
     else {
-      const cells = MASKS[type][s.r][s.x + 2].map(([w, bits]) => (s.y - w) * 1024 + bits).join() + ':' + s.spin;
+      let cells = s.spin;
+      for (const [w, bits] of MASKS[type][s.r][s.x + 2]) cells = cells * 1024 + bits;
+      cells = cells * 32 + s.y - MASKS[type][s.r][s.x + 2][0][0];
       if (!found.has(cells)) found.set(cells, s);
     }
   }
   return [...found.values()];
 }
+const KICK_KEYS = [0, 1, 2, 3].map(a => [0, 1, 2, 3].map(b => `${a}${b}`));
 
 // What a board looks like to the bot.
 function survey(rows) {
@@ -770,7 +794,9 @@ function* consider({ rows, dirty, type, x, y, r, hold, queue, b2b, combo, incomi
   if (other && other !== type) options.push([other, true, hold ? queue[0] : queue[1]]);
   for (const [piece, held, following] of options) {
     const soon = [...queue.slice(held && !hold ? 1 : 0, 4), held ? type : hold];
-    for (const spot of reach(rows, piece, held ? (piece === 'O' ? 4 : 3) : x, held ? VISIBLE + 1 : y, held ? 0 : r)) {
+    // Above the stack everything is open, so there is no need to look from the very top.
+    const sky = was.top + 4, spots = held ? spotsFor(rows, piece) : y > sky && open(rows, piece, r, x, y) ? reach(rows, piece, x, sky, r) : reach(rows, piece, x, y, r);
+    for (const spot of spots) {
       const shape = MASKS[piece][spot.r][spot.x + 2], left = drop(rows, piece, spot);
       let n = 0, dug = 0, low = 99;
       for (const [w, bits] of shape) {
@@ -780,7 +806,7 @@ function* consider({ rows, dirty, type, x, y, r, hold, queue, b2b, combo, incomi
       const chain = n && (spot.spin || n === 4) ? b2b + 1 : n ? -1 : b2b;
       const attack = n ? clearAttack(SPINS[spot.spin], n, chain, combo + 1) + (chain < 0 ? surgeSize(b2b) : 0) + (left[0] ? 0 : ALL_CLEAR) : 0;
       const next = { attack: 0, lines: 0, holes: 99 }, base = holesIn(left);
-      if (following && !brief) for (const then of reach(left, following, following === 'O' ? 4 : 3, VISIBLE + 1, 0)) {
+      if (following && !brief) for (const then of spotsFor(left, following)) {
         let lines = 0;
         for (const [w, bits] of MASKS[following][then.r][then.x + 2]) if ((left[then.y - w] | bits) === FULL) lines++;
         if (lines) next.attack = Math.max(next.attack, ATTACK[SPINS[then.spin] || 'none'][lines]);
@@ -789,7 +815,7 @@ function* consider({ rows, dirty, type, x, y, r, hold, queue, b2b, combo, incomi
       }
       if (next.holes === 99) next.holes = brief ? 0 : 4;
       const now = survey(left);
-      out.push({ ...spot, type: piece, held, plan: intent(was, now, n, spot.spin, piece, attack, chain < 0 && b2b > 0, dug), facts: weigh(was, now, {
+      out.push({ ...spot, type: piece, held, plan: intent(was, now, n, spot.spin, piece, attack, chain < 0 && b2b > 0, dug, n ? 0 : oddRoof(was, now, piece, spot)), facts: weigh(was, now, {
         n, spin: spot.spin, piece, dug, attack, held, b2b, combo, incoming, low, tSoon: soon.includes('T'), iSoon: soon.includes('I'), next }) });
       yield out;
     }
@@ -821,12 +847,24 @@ function choose(options) {
 // One placement at a time says little about where a player is heading, so whole games came out
 // with too few quads and T-spins. RANKS.SS.heat and these nudges were set so that full games match the replays.
 // To redo this with other replays, see tetrio-bot/tools/league/README.md.
-const PLAN = { small: .5, quad: 2, tspin: 1.6, slot: .4, ready: .3, wasteT: .4, until: 12, focus: .2 };
-function intent(was, now, n, spin, piece, attack, breaks, dug) {
+const PLAN = { small: .5, quad: 2, tspin: 1.6, slot: .4, ready: .3, wasteT: .4, until: 12, focus: .2, odd: 3 };
+// Overhangs that look odd: over two columns, or a T-spin slot roofed with a T, a flat I or an
+// upside-down L or J. People rarely do the others in the replays, but they do use upside-down
+// L and J pieces; those are avoided here by choice, not to match the replays.
+function oddRoof(was, now, piece, { x, y, r }) {
+  let covered = 0;
+  for (let c = 0; c < 4; c++) {
+    const low = Math.max(-1, ...SHAPES[piece][r].filter(([cx]) => cx === c).map(([, w]) => w));
+    if (low >= 0 && y - low > was.heights[x + c]) covered++;
+  }
+  if (covered > 1) return 1;
+  return covered && now.slots > was.slots && (piece === 'T' || piece === 'I' || r === 2 && (piece === 'L' || piece === 'J')) ? 1 : 0;
+}
+function intent(was, now, n, spin, piece, attack, breaks, dug, odd) {
   const calm = Math.max(0, Math.min(1, (PLAN.until - was.top) / 4)); // plans give way as the stack gets high
   return g.bot.aim * (calm * ((n && n < 3 && !spin ? -PLAN.small : 0) + PLAN.slot * (now.slots - was.slots) + PLAN.ready * (now.open4 - was.open4)
     - (piece === 'T' && !(spin && n) ? PLAN.wasteT : 0)) + (n === 4 ? PLAN.quad : 0) + (spin === 2 && n ? PLAN.tspin * n : 0))
-    + g.bot.bite * (attack - (n && !spin && n < 4 ? 1 : 0) - (breaks ? 1.5 : 0)) - g.bot.leave * Math.max(calm, .5) * dug;
+    + g.bot.bite * (attack - (n && !spin && n < 4 ? 1 : 0) - (breaks ? 1.5 : 0)) - g.bot.leave * Math.max(calm, .5) * dug - PLAN.odd * odd;
 }
 
 // ---------- Openers ----------
@@ -1088,6 +1126,7 @@ function lastOfBag(b) {
 const boardBits = () => g.board.slice(0, BOT_ROWS).map(row => row.reduce((bits, c, x) => c ? bits | 1 << x : bits, 0));
 function botThink() {
   Object.assign(g.bot, { search: null, choice: null, done: false, keys: null, wait: 1000 / g.bot.speed * PACE[Math.floor(Math.random() * PACE.length)] });
+  if (!g.bot.book.over || g.pieces < 14) g.bot.wait *= g.bot.speed / (OPENER_PACE * RANK_AVERAGES[g.bot.rank][1]);
 }
 // Continues thinking until it is done or the time is up.
 function searchFor(budget) {
@@ -1132,7 +1171,7 @@ function botKeys() {
   const { choice } = g.bot, rows = boardBits();
   if (!choice) return [];
   const from = choice.held ? { x: choice.type === 'O' ? 4 : 3, y: VISIBLE + 1, r: 0 } : g.piece;
-  const same = s => s.x === choice.x && s.y === choice.y && s.r === choice.r && s.spin === choice.spin;
+  const goal = cellsAt(choice), same = s => s.spin === choice.spin && cellsAt({ ...s, type: choice.type }) === goal;
   let spot = reach(rows, choice.type, from.x, from.y, from.r).find(same);
   const keys = [];
   for (; spot?.from; spot = spot.from) keys.unshift(spot.key);
@@ -1198,7 +1237,7 @@ function countsOf(game) {
 }
 function replayOf(game, day) {
   const league = game.mode === 'league', sides = game.rival ? [game, game.rival] : [game], frames = frameNow(game) + 1;
-  const spins = league ? 'all-mini+' : { all: 'all', mini: 'all-mini+', t: 'T-spins' }[cfg.spins];
+  const spins = league ? 'all-mini+' : { all: 'all+', mini: 'all-mini+', t: 'T-spins' }[cfg.spins];
   const people = sides.map((side, i) => {
     const username = side.bot ? `bot-${side.bot.rank.toLowerCase().replace('+', 'plus').replace('-', 'minus')}` : 'player';
     const id = String(i + 1).padStart(24, '0'), gameid = i + 1, won = i ? !game.won : game.won;
