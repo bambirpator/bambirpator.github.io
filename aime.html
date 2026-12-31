@@ -73,6 +73,9 @@
   [data-theme=dark] .content img { filter: invert(1); mix-blend-mode: screen; }
   .content figcaption { font-size: 17px; margin-top: 8px; }
   .content ul { margin: 0 0 .8em; padding-left: 1.3em; }
+  .content table { border-collapse: collapse; margin: 0 0 .8em; font-size: 17px; display: block; overflow-x: auto; }
+  .content th, .content td { padding: 4px 6px; border: 1px solid var(--line); font-weight: 400; text-align: center; }
+  .content th { text-align: left; }
   .content figure { display: block; margin: 18px auto; text-align: center; }
   .content .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
   .katex { font-size: 1.08em; }
@@ -81,6 +84,11 @@
     font: 500 24px/1.4 var(--ui); width: 96px; padding: 6px 8px; text-align: center; letter-spacing: 2px;
     color: var(--ink); background: var(--raised); border: 1px solid var(--edge); border-radius: 6px;
   }
+  .note { color: var(--muted); margin: -12px 0 18px; }
+  .feedback { margin: 18px 0 0; min-height: 1.5em; font-weight: 500; color: var(--wrong); }
+  .feedback.right { color: var(--right); }
+  .feedback + .actions { margin-top: 14px; }
+  #accuracy { font-variant-numeric: tabular-nums; white-space: nowrap; }
   #arrows { position: fixed; right: 24px; bottom: 24px; display: flex; gap: 8px; }
   #arrows button { width: 58px; height: 52px; padding: 0; display: grid; place-items: center; }
   .result { border: 2px solid var(--wrong); border-radius: 8px; padding: 18px 20px; margin-top: 22px; }
@@ -143,6 +151,7 @@
 'use strict';
 /* aime/index.json lists the tests: [{ "id": "1", "title": "..." }, ...]
    aime/<id>.json holds one: { "questions": [{ "q": html, "a": 0-999, "s": html }, ...x15] }
+   aime/training.json holds the training pool: the same, any number of questions, each also with "topic" and "difficulty".
    Question and solution HTML may contain LaTeX in $...$ or \[...\]. */
 
 const PART_MS = 90 * 60000, BREAK_MS = 10 * 60000;
@@ -151,6 +160,7 @@ const $ = id => document.getElementById(id);
 const main = $('main');
 
 let tests = [], test = null, state = null;
+let pool = null, drill = null; // training questions and progress; pool is null outside training
 
 // ---------- Saved progress ----------
 // Deadlines are absolute times, so a reload neither pauses nor resets the clock.
@@ -159,10 +169,11 @@ const memory = {};
 function load(id) {
   try { return JSON.parse(localStorage.getItem(keyOf(id))); } catch { return memory[id] || null; }
 }
-function save() {
-  memory[test.id] = state;
-  try { localStorage.setItem(keyOf(test.id), JSON.stringify(state)); } catch { /* storage unavailable */ }
+function store(id, data) {
+  memory[id] = data;
+  try { localStorage.setItem(keyOf(id), JSON.stringify(data)); } catch { /* storage unavailable */ }
 }
+const save = () => store(test.id, state);
 
 // ---------- Phases: part1 -> break -> part2 -> done ----------
 function start() {
@@ -222,8 +233,9 @@ function render(motion) {
   $('timer').classList.remove('low');
   $('arrows').hidden = true;
   main.replaceChildren();
-  document.title = test ? `${test.title} - AIME Mock` : 'AIME Mock';
-  if (!test) renderList();
+  document.title = pool ? 'Training - AIME Mock' : test ? `${test.title} - AIME Mock` : 'AIME Mock';
+  if (pool) renderTraining();
+  else if (!test) renderList();
   else if (!state) renderIntro();
   else if (state.phase === 'break') renderBreak();
   else if (state.phase === 'done') renderResults();
@@ -238,7 +250,11 @@ const backLink = () => el('a', { href: '#', textContent: 'All tests' });
 
 function renderList() {
   $('where').append(el('a', { href: 'index.html', textContent: 'Home' }));
-  main.append(el('h1', { textContent: 'AIME Mock' }), el('div', { id: 'tests' }, ...tests.map(t => {
+  const training = load(TRAINING);
+  main.append(el('h1', { textContent: 'AIME Mock' }), el('div', { id: 'tests' }, el('a', { className: 'bar', href: '#' + TRAINING },
+    el('strong', { textContent: 'Training' }),
+    el('span', { textContent: training?.total ? accuracyText(training) : 'Random questions, no timer' }),
+  ), ...tests.map(t => {
     const s = load(t.id);
     const note = !s ? 'Not started' : s.phase !== 'done' ? 'In progress' : `Score ${s.score}/15`;
     return el('a', { className: 'bar', href: '#' + t.id }, el('strong', { textContent: t.title }), el('span', { textContent: note }));
@@ -303,31 +319,34 @@ function renderBreak() {
     el('div', { className: 'actions' }, el('button', { className: 'primary', textContent: 'Skip break and start part 2', onclick: advance })),
   );
 }
+function solutionDropdown(question, id) {
+  const body = el('div'), solution = el('div', { id, className: 'solution' }, body);
+  const toggle = el('button', { textContent: 'View Solution' });
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.setAttribute('aria-controls', id);
+  toggle.onclick = () => {
+    if (!body.firstChild) {
+      body.append(content(question.s));
+      void solution.offsetHeight; // lay out closed first, so opening animates
+    }
+    const open = solution.classList.toggle('open');
+    toggle.textContent = open ? 'Hide Solution' : 'View Solution';
+    toggle.setAttribute('aria-expanded', String(open));
+  };
+  return [toggle, solution];
+}
 function renderResults() {
   const score = scoreOf();
   if (state.score !== score) { state.score = score; save(); }
   $('where').append(backLink());
   main.append(el('h1', { textContent: test.title }), el('p', { id: 'score', textContent: `${score}/15` }));
   test.questions.forEach((question, i) => {
-    const n = i + 1, ok = isRight(n), id = 'solution' + n;
-    const body = el('div'), solution = el('div', { id, className: 'solution' }, body);
-    const toggle = el('button', { textContent: 'View Solution' });
-    toggle.setAttribute('aria-expanded', 'false');
-    toggle.setAttribute('aria-controls', id);
-    toggle.onclick = () => {
-      if (!body.firstChild) {
-        body.append(content(question.s));
-        void solution.offsetHeight; // lay out closed first, so opening animates
-      }
-      const open = solution.classList.toggle('open');
-      toggle.textContent = open ? 'Hide Solution' : 'View Solution';
-      toggle.setAttribute('aria-expanded', String(open));
-    };
+    const n = i + 1, ok = isRight(n);
     main.append(el('section', { className: 'result' + (ok ? ' right' : '') },
       el('div', { className: 'head' }, el('h2', { textContent: `Question ${n}` }), el('span', { className: 'mark', textContent: ok ? '✓ 1/1' : '✗ 0/1' })),
       content(question.q),
       el('p', { className: 'yours', textContent: `Your answer: ${state.answers[n] || 'blank'}. Correct answer: ${String(question.a).padStart(3, '0')}.` }),
-      toggle, solution));
+      ...solutionDropdown(question, 'solution' + n)));
   });
   main.append(el('div', { className: 'actions' }, el('button', {
     textContent: 'Retake test',
@@ -339,6 +358,88 @@ function renderResults() {
       render();
     },
   })));
+}
+
+// ---------- Training: random questions with no timer ----------
+// drill = { n: question number, answer, missed, outcome: null | 'right' | 'gaveUp', seen: [n...], right, total }
+// A question counts as right only if the first answer given was right.
+const TRAINING = 'training';
+const accuracyText = d => d.total ? `Accuracy ${Math.round(100 * d.right / d.total)}% (${d.right}/${d.total})` : 'Accuracy –';
+const saveDrill = () => store(TRAINING, drill);
+
+function nextTraining() {
+  const all = pool.map((_, i) => i + 1);
+  let left = all.filter(n => !drill.seen.includes(n));
+  if (!left.length) { // every question has come up: start over, but not with the one just shown
+    drill.seen = [];
+    left = all.filter(n => n !== drill.n);
+  }
+  const n = left[Math.floor(Math.random() * left.length)];
+  drill.seen.push(n);
+  Object.assign(drill, { n, answer: '', missed: false, outcome: null });
+  saveDrill();
+}
+function openTraining() {
+  drill = load(TRAINING) || { seen: [], right: 0, total: 0 };
+  if (!pool[drill.n - 1]) nextTraining();
+}
+function renderTraining() {
+  const question = pool[drill.n - 1];
+  const accuracy = el('span', { id: 'accuracy' });
+  $('where').append(backLink());
+  $('side').append(accuracy);
+
+  const input = el('input', { id: 'answer', inputMode: 'numeric', maxLength: 3, autocomplete: 'off', value: drill.answer });
+  const check = el('button', { className: 'primary', textContent: 'Check' });
+  const form = el('form', { className: 'answer' }, el('label', { htmlFor: 'answer', textContent: 'Answer' }), input, check);
+  const feedback = el('p', { className: 'feedback' });
+  feedback.setAttribute('role', 'status');
+  const giveUp = el('button', { textContent: 'Give up', onclick: () => finish('gaveUp') });
+  const next = el('button', { className: 'primary', textContent: 'Next question', onclick: () => { nextTraining(); render('forward'); } });
+  const actions = el('div', { className: 'actions' });
+  const solution = el('div', { className: 'actions', style: 'display: block' });
+
+  function update() {
+    const correct = String(question.a).padStart(3, '0');
+    accuracy.textContent = accuracyText(drill);
+    input.disabled = check.disabled = !!drill.outcome;
+    feedback.classList.toggle('right', drill.outcome === 'right');
+    if (!drill.outcome) return actions.replaceChildren(giveUp);
+    feedback.textContent = drill.outcome === 'gaveUp' ? `The answer is ${correct}.`
+      : drill.missed ? `Correct, the answer is ${correct}. Only first tries count toward accuracy.` : `Correct, the answer is ${correct}.`;
+    actions.replaceChildren(next);
+    solution.replaceChildren(...solutionDropdown(question, 'solution'));
+  }
+  function finish(outcome) {
+    drill.outcome = outcome;
+    drill.total++;
+    if (outcome === 'right' && !drill.missed) drill.right++;
+    saveDrill();
+    update();
+    next.focus({ preventScroll: true });
+  }
+  input.oninput = () => {
+    input.value = input.value.replace(/\D/g, '');
+    drill.answer = input.value;
+    feedback.textContent = '';
+    saveDrill();
+  };
+  form.onsubmit = e => {
+    e.preventDefault();
+    if (drill.outcome) return;
+    if (!input.value) { input.focus(); return; }
+    if (Number(input.value) === question.a) return finish('right');
+    drill.missed = true;
+    saveDrill();
+    feedback.textContent = `${input.value} is not correct. Try again or give up.`;
+    input.select();
+  };
+  main.append(
+    el('h1', { textContent: `Problem ${drill.n}` }),
+    el('p', { className: 'note', textContent: `${question.topic}, difficulty ${question.difficulty}` }),
+    content(question.q), form, feedback, actions, solution,
+  );
+  update();
 }
 
 // ---------- Dark mode: follows the device until the button is used ----------
@@ -353,7 +454,7 @@ $('theme').onclick = () => {
   try { localStorage.setItem('aime.theme', root.dataset.theme); } catch { /* storage unavailable */ }
 };
 
-// ---------- Routing: aime.html#<test id> ----------
+// ---------- Routing: aime.html#<test id> or aime.html#training ----------
 async function getJSON(path) {
   const response = await fetch(path);
   if (!response.ok) throw new Error(`${path}: ${response.status}`);
@@ -365,7 +466,10 @@ async function route() {
     if (!tests.length) tests = await getJSON('aime/index.json');
     const entry = tests.find(t => t.id === id);
     const loaded = entry ? { ...entry, ...await getJSON(`aime/${entry.id}.json`) } : null;
+    const questions = id === TRAINING ? (await getJSON('aime/training.json')).questions : null;
     if (id !== location.hash.slice(1)) return; // navigated away while loading
+    pool = questions;
+    if (pool) openTraining();
     test = loaded;
     state = test && load(test.id);
     render();
