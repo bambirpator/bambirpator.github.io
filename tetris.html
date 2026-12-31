@@ -41,13 +41,13 @@
   #home { justify-self: center; color: var(--muted); }
   #home:hover { color: var(--text); }
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-  #modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  #modes label { position: relative; cursor: pointer; }
+  #modes, #leagueTypes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  :is(#modes, #leagueTypes) label { position: relative; cursor: pointer; }
   #modes .wide { grid-column: 1 / -1; }
-  #modes input { position: absolute; opacity: 0; inset: 0; }
-  #modes span { display: block; padding: 8px; text-align: center; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); }
-  #modes input:checked + span { border-color: var(--accent); color: var(--text); }
-  #modes input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  :is(#modes, #leagueTypes) input { position: absolute; opacity: 0; inset: 0; }
+  :is(#modes, #leagueTypes) span { display: block; padding: 8px; text-align: center; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); }
+  :is(#modes, #leagueTypes) input:checked + span { border-color: var(--accent); color: var(--text); }
+  :is(#modes, #leagueTypes) input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   dialog {
     width: min(560px, 94vw); max-height: 90dvh; padding: 0; color: var(--text);
@@ -92,6 +92,10 @@
           <label><input type="radio" name="mode" value="blitz"><span>2-min blitz</span></label>
           <label><input type="radio" name="mode" value="zen"><span>Zen</span></label>
           <label class="wide"><input type="radio" name="mode" value="league"><span>League</span></label>
+        </fieldset>
+        <fieldset id="leagueTypes" aria-label="League type">
+          <label><input type="radio" name="leagueType" value="versus"><span>Versus bot</span></label>
+          <label><input type="radio" name="leagueType" value="survival"><span>Survival</span></label>
         </fieldset>
         <button id="quit" hidden>Quit to menu</button>
         <button id="openSettings">Settings and controls</button>
@@ -165,6 +169,7 @@ const SDF_INF = 41;
 const DEFAULTS = {
   das: 133, arr: 10, sdf: 20, dcd: 0,
   spins: 'all', lockDelay: 500, startLevel: 1, garbage: 30, next: 5, ghost: 35, volume: 30, mode: 'marathon',
+  leagueType: 'versus', botSpeed: 1.5,
   keys: {
     left: ['ArrowLeft', ''], right: ['ArrowRight', ''], soft: ['ArrowDown', ''], hard: ['Space', ''],
     cw: ['ArrowUp', 'KeyX'], ccw: ['KeyZ', ''], r180: ['KeyA', ''], hold: ['KeyC', 'ShiftLeft'],
@@ -186,7 +191,8 @@ const SLIDERS = {
   gameplay: [
     ['lockDelay', 'Lock delay', 'Time on the ground before a piece locks', 100, 2000, 50, ms],
     ['startLevel', 'Starting level', 'Marathon only, from the next game', 1, 20, 1, String],
-    ['garbage', 'Incoming garbage', 'League lines per minute, from the next game', 0, 120, 5, v => v || 'Off'],
+    ['botSpeed', 'Bot speed', 'League versus, pieces per second, from the next game', .5, 4, .1, v => v.toFixed(1)],
+    ['garbage', 'Incoming garbage', 'League survival, lines per minute, from the next game', 0, 120, 5, v => v || 'Off'],
     ['next', 'Next pieces', '', 1, 6, 1, String],
     ['ghost', 'Ghost piece', '', 0, 100, 5, v => v ? v + '%' : 'Off'],
     ['volume', 'Volume', '', 0, 100, 5, v => v ? v + '%' : 'Off'],
@@ -214,12 +220,12 @@ const SURGE_AT = 4;             // a B2B chain this long sends its length in lin
 const ALL_CLEAR = 5, ALL_CLEAR_B2B = 2;
 const GARBAGE_CAP = 8;          // most rows that can rise after one piece
 const GARBAGE_TRAVEL = 333;     // ms before an attack can land
-// There is no opponent yet, so attacks of these sizes arrive at random.
+// In survival there is no opponent, so attacks of these sizes arrive at random.
 const RAID_SIZES = [1, 1, 2, 2, 4, 4, 4, 5, 6];
 // Attacks in both directions grow after three minutes, gravity after two.
 const attackScale = () => 1 + Math.max(0, g.time - 180000) / 1000 * .008;
 const leagueGravity = () => .06 * (.02 + Math.max(0, g.time - 120000) / 1000 * .0035); // rows per ms
-const surgeSize = () => g.b2b >= SURGE_AT ? Math.floor(g.b2b * attackScale()) : 0;
+const surgeSize = (b2b = g.b2b) => b2b >= SURGE_AT ? Math.floor(b2b * attackScale()) : 0;
 const incomingLines = () => g.incoming.reduce((sum, a) => sum + a.lines, 0);
 const perMinute = n => g.time ? n / g.time * 60000 : 0;
 const versusScore = () => g.time ? (g.attack + g.dug) / g.time * 100000 : 0;
@@ -228,10 +234,10 @@ function scheduleRaid() {
   g.raid = RAID_SIZES[Math.floor(Math.random() * RAID_SIZES.length)];
   g.raidAt = g.garbageRate ? g.time + g.raid / g.garbageRate * 60000 * (.5 + Math.random()) : Infinity;
 }
-function receive(lines) {
-  g.incoming.push({ lines, landsAt: g.time + GARBAGE_TRAVEL, hole: Math.floor(Math.random() * COLS) });
+function receive(lines, by = g) {
+  by.incoming.push({ lines, landsAt: by.time + GARBAGE_TRAVEL, hole: Math.floor(Math.random() * COLS) });
 }
-// Outgoing lines cancel incoming ones first, oldest attack first.
+// Outgoing lines cancel incoming ones first, oldest attack first; the rest reach the rival.
 function send(lines) {
   g.attack += lines;
   while (lines > 0 && g.incoming.length) {
@@ -240,6 +246,7 @@ function send(lines) {
     lines -= n;
     if (!first.lines) g.incoming.shift();
   }
+  if (lines > 0 && g.rival) receive(lines, g.rival);
 }
 // Raises landed garbage; returns false if it pushes blocks out of the top.
 function raiseGarbage() {
@@ -260,10 +267,10 @@ function raiseGarbage() {
   return safe;
 }
 // Lines sent by a clear, not counting surge and all clears.
-function clearAttack(spin, n) {
-  let lines = ATTACK[spin || 'none'][n] + (g.b2b > 0 ? 1 : 0);
-  lines *= 1 + .25 * g.combo;
-  if (g.combo > 1) lines = Math.max(lines, Math.log1p(1.25 * g.combo));
+function clearAttack(spin, n, b2b = g.b2b, combo = g.combo) {
+  let lines = ATTACK[spin || 'none'][n] + (b2b > 0 ? 1 : 0);
+  lines *= 1 + .25 * combo;
+  if (combo > 1) lines = Math.max(lines, Math.log1p(1.25 * combo));
   return Math.floor(lines * attackScale());
 }
 
@@ -275,14 +282,26 @@ const input = { left: false, right: false, soft: false, dir: null, charge: { lef
 
 const emptyRow = () => Array(COLS).fill(null);
 
-function newGame() {
-  g = {
+function createGame(bags) {
+  return {
     mode: cfg.mode, board: Array.from({ length: ROWS }, emptyRow), queue: [], hold: null, holdUsed: false,
     piece: null, time: 0, score: 0, lines: 0, pieces: 0, combo: -1, b2b: -1,
     startLevel: cfg.mode === 'marathon' ? cfg.startLevel : 1, action: null,
     garbageRate: cfg.garbage, incoming: [], raid: 0, raidAt: Infinity, attack: 0, dug: 0,
+    bags, bagsUsed: 0, rival: null, bot: null,
   };
-  if (g.mode === 'league') scheduleRaid();
+}
+function newGame() {
+  const bags = [];
+  g = createGame(bags);
+  if (g.mode === 'league' && cfg.leagueType === 'versus') {
+    const foe = createGame(bags); // both sides get the same pieces, as in Tetra League
+    foe.bot = { speed: cfg.botSpeed };
+    foe.rival = g;
+    g.rival = foe;
+    asBot(refill);
+  } else if (g.mode === 'league') scheduleRaid();
+  resize();
   refill();
   begin(g.mode === 'zen' ? 0 : 900);
 }
@@ -295,17 +314,21 @@ function begin(delay) {
 function go() {
   phase = 'playing';
   if (!g.piece) spawn(nextType());
+  if (g.rival && !g.rival.piece) asBot(() => spawn(nextType()));
 }
 const level = () => g.mode === 'league' ? 1 : Math.min(20, g.startLevel + Math.floor(g.lines / 10));
 
 function refill() {
   while (g.queue.length < 7) {
-    const bag = [...'IOTSZJL'];
-    for (let i = 6; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [bag[i], bag[j]] = [bag[j], bag[i]];
+    if (g.bagsUsed === g.bags.length) {
+      const bag = [...'IOTSZJL'];
+      for (let i = 6; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [bag[i], bag[j]] = [bag[j], bag[i]];
+      }
+      g.bags.push(bag);
     }
-    g.queue.push(...bag);
+    g.queue.push(...g.bags[g.bagsUsed++]);
   }
 }
 function nextType() {
@@ -319,7 +342,8 @@ function spawn(type) {
     type, x: type === 'O' ? 4 : 3, y, r: 0,
     rotated: false, kick: 0, fall: 0, lock: 0, resets: 0, lowest: y, landed: false,
   };
-  input.dcd = cfg.dcd;
+  if (g.bot) { if (!g.holdUsed) botThink(); }
+  else input.dcd = cfg.dcd;
   if (!fits(g.piece)) {
     if (g.mode !== 'zen') return endGame(false);
     g.board = Array.from({ length: ROWS }, emptyRow);
@@ -367,7 +391,7 @@ function rotate(turn) {
   p.rotated = true;
   p.kick = turn === 2 ? 0 : i;
   resetLock(p);
-  input.dcd = cfg.dcd;
+  if (!g.bot) input.dcd = cfg.dcd;
   if (detectSpin(p)) beep(620, .05);
 }
 function softDropInstant() {
@@ -375,7 +399,7 @@ function softDropInstant() {
 }
 // Zero-ARR shifts and infinite soft drop happen at once, not on the next frame.
 function instantMoves() {
-  if (phase !== 'playing' || !g.piece) return;
+  if (phase !== 'playing' || !g.piece || g.bot) return;
   if (input.dir && cfg.arr === 0 && input.dcd <= 0 && input.charge[input.dir] >= cfg.das) while (shift(input.dir));
   if (input.soft && cfg.sdf === SDF_INF) softDropInstant();
 }
@@ -487,6 +511,10 @@ function step(dt) {
     receive(Math.floor(g.raid * attackScale()));
     scheduleRaid();
   }
+  if (g.rival) {
+    asBot(() => stepBot(dt));
+    if (g.rival.lost) return endGame(true);
+  }
 
   if (input.dcd > 0) input.dcd -= dt;
   else if (dir && input.charge[dir] >= cfg.das) {
@@ -505,6 +533,206 @@ function step(dt) {
     p.fall = 0;
     if (g.mode !== 'zen' && (p.lock += dt) >= cfg.lockDelay) lockPiece();
   }
+}
+
+// ---------- Bot ----------
+/* A stand-in opponent with a generic style. It plays its own game by the rules above, on the
+   same pieces, and only sees what a player sees: its board, hold and five next pieces.
+   It searches three pieces ahead and keeps the most promising boards at each step. */
+const FULL = (1 << COLS) - 1, BOT_ROWS = 26, BEAM = 14, BOT_DEPTH = 3, KEY_TIME = 32;
+
+// Runs one of the functions above for the bot's game instead of the player's.
+function asBot(run) {
+  const mine = g;
+  g = g.rival;
+  try { return run(); } finally { g = mine; }
+}
+
+// MASKS[type][r][x + 2]: the piece's [rowFromTop, bits] pairs, or null if it is through a wall.
+const MASKS = {};
+for (const type in SHAPES) {
+  MASKS[type] = SHAPES[type].map(cells => Array.from({ length: COLS + 2 }, (_, i) => {
+    const x = i - 2, rows = [0, 0, 0, 0];
+    for (const [c, w] of cells) {
+      if (x + c < 0 || x + c >= COLS) return null;
+      rows[w] |= 1 << (x + c);
+    }
+    return rows.map((bits, w) => [w, bits]).filter(([, bits]) => bits);
+  }));
+}
+function open(rows, type, r, x, y) {
+  const shape = MASKS[type][r][x + 2];
+  if (!shape) return false;
+  for (const [w, bits] of shape) if (y - w < 0 || y - w >= BOT_ROWS || rows[y - w] & bits) return false;
+  return true;
+}
+const TURNS = [['cw', 1], ['ccw', 3], ['r180', 2]], SPINS = [null, 'mini', 'full'];
+
+// Same outcome as detectSpin right after a rotation in League.
+function spinAt(rows, type, r, x, y, kick) {
+  const stuck = !open(rows, type, r, x + 1, y) && !open(rows, type, r, x - 1, y) && !open(rows, type, r, x, y + 1) && !open(rows, type, r, x, y - 1);
+  if (type !== 'T') return stuck ? 1 : 0;
+  const at = (cx, cy) => cx < 0 || cx >= COLS || cy < 0 || cy >= BOT_ROWS || rows[cy] >> cx & 1;
+  const corners = [at(x, y), at(x + 2, y), at(x + 2, y - 2), at(x, y - 2)];
+  if (corners.filter(Boolean).length < 3) return stuck ? 1 : 0;
+  return corners[r] && corners[(r + 1) % 4] || kick === 4 ? 2 : 1;
+}
+
+// Every place the piece can come to rest, with the moves that lead there.
+function reach(rows, type, x, y, r) {
+  if (!open(rows, type, r, x, y)) return [];
+  const first = { x, y, r, spin: 0, from: null, key: '' }, seen = new Set(), found = new Map(), todo = [first];
+  const visit = (nx, ny, nr, spin, from, key) => {
+    const id = ((ny * 12 + nx + 2) * 4 + nr) * 3 + spin;
+    if (seen.has(id)) return;
+    seen.add(id);
+    todo.push({ x: nx, y: ny, r: nr, spin, from, key });
+  };
+  seen.add(((y * 12 + x + 2) * 4 + r) * 3);
+  for (let i = 0; i < todo.length; i++) {
+    const s = todo[i];
+    for (const [key, dx] of [['left', -1], ['right', 1]]) if (open(rows, type, s.r, s.x + dx, s.y)) visit(s.x + dx, s.y, s.r, 0, s, key);
+    if (type !== 'O') for (const [key, turn] of TURNS) {
+      const to = (s.r + turn) % 4, kicks = (turn === 2 ? KICKS_180 : type === 'I' ? KICKS_I : KICKS)[`${s.r}${to}`];
+      const k = kicks.findIndex(([dx, dy]) => open(rows, type, to, s.x + dx, s.y + dy));
+      if (k < 0) continue;
+      const nx = s.x + kicks[k][0], ny = s.y + kicks[k][1];
+      visit(nx, ny, to, spinAt(rows, type, to, nx, ny, turn === 2 ? 0 : k), s, key);
+    }
+    if (open(rows, type, s.r, s.x, s.y - 1)) visit(s.x, s.y - 1, s.r, 0, s, 'down');
+    else {
+      const cells = MASKS[type][s.r][s.x + 2].map(([w, bits]) => (s.y - w) * 1024 + bits).join() + ':' + s.spin;
+      if (!found.has(cells)) found.set(cells, s);
+    }
+  }
+  return [...found.values()];
+}
+
+// How healthy a board looks; higher is better.
+function judge(rows) {
+  const heights = Array(COLS).fill(0);
+  let top = 0, holes = 0, buried = 0, edges = 0, slots = 0;
+  for (let y = 0; y < BOT_ROWS && rows[y]; y++) {
+    top = y + 1;
+    for (let x = 0; x < COLS; x++) if (rows[y] >> x & 1) heights[x] = top;
+    const walled = rows[y] << 1 | 1 | 1 << (COLS + 1);
+    for (let d = (walled ^ walled >> 1) & (1 << (COLS + 1)) - 1; d; d &= d - 1) edges++;
+  }
+  for (let x = 0; x < COLS; x++) for (let y = 0; y < heights[x]; y++) if (!(rows[y] >> x & 1)) { holes++; buried += Math.min(heights[x] - y, 4); }
+  let well = 0;
+  for (let x = 1; x < COLS; x++) if (heights[x] < heights[well]) well = x;
+  let bumps = 0, last = -1;
+  for (let x = 0; x < COLS; x++) {
+    if (x === well) continue;
+    if (last >= 0) { const d = Math.abs(heights[x] - last); bumps += d + (d > 2 ? d : 0); }
+    last = heights[x];
+  }
+  // A notch a T can spin into: worth more the closer its two rows are to clearing.
+  for (let y = 0; y + 2 < BOT_ROWS && rows[y]; y++) for (let x = 1; x < COLS - 1; x++) {
+    const hole = 1 << x, wide = 7 << (x - 1);
+    if (rows[y] & hole || rows[y + 1] & wide || (rows[y] & wide) !== (wide ^ hole) || rows[y + 2] & hole) continue;
+    const roof = rows[y + 2] & wide;
+    if (!roof || roof === (wide ^ hole) || heights[x] > y) continue;
+    slots = Math.max(slots, 1.2 + (rows[y] === (FULL ^ hole) ? 1.6 : 0) + (rows[y + 1] === (FULL ^ wide) ? 1.6 : 0));
+  }
+  const mean = heights.reduce((a, b) => a + b) / COLS;
+  return slots - .9 * holes - .25 * buried - .22 * bumps - .13 * edges - .12 * mean - .25 * Math.max(0, top - 9) - 1.5 * Math.max(0, top - 14);
+}
+
+// Yields after each board it expands, so the work can be spread over several frames.
+function* search() {
+  const board = g.board.slice(0, BOT_ROWS).map(row => row.reduce((bits, c, x) => c ? bits | 1 << x : bits, 0));
+  const { x, y, r, type } = g.piece, queue = g.queue.slice(0, 5);
+  let beam = [{ rows: board, now: type, hold: g.hold, next: 0, b2b: g.b2b, combo: g.combo, gain: 0, first: null }];
+  let best = null;
+  for (let depth = 0; depth < BOT_DEPTH; depth++) {
+    const grown = new Map();
+    for (const node of beam) {
+      let height = 0;
+      while (height < BOT_ROWS && node.rows[height]) height++;
+      const options = [[node.now, node.hold, node.next, false]];
+      if (node.hold) { if (node.hold !== node.now) options.push([node.hold, node.now, node.next, true]); }
+      else if (queue[node.next]) options.push([queue[node.next], node.now, node.next + 1, true]);
+      for (const [piece, hold, next, held] of options) {
+        const root = !depth && !held;
+        const spots = reach(node.rows, piece, root ? x : piece === 'O' ? 4 : 3, root ? y : depth ? Math.min(VISIBLE + 1, height + 3) : VISIBLE + 1, root ? r : 0);
+        for (const spot of spots) {
+          const rows = node.rows.slice();
+          for (const [w, bits] of MASKS[piece][spot.r][spot.x + 2]) rows[spot.y - w] |= bits;
+          const left = rows.filter(bits => bits !== FULL), n = BOT_ROWS - left.length;
+          while (left.length < BOT_ROWS) left.push(0);
+          let { b2b, combo, gain } = node;
+          if (n) {
+            const clear = !left[0];
+            combo++;
+            if (spot.spin || n === 4 || clear) b2b += clear ? ALL_CLEAR_B2B : 1;
+            else { gain += surgeSize(b2b) * .8 - (b2b > 0 ? .8 : 0); b2b = -1; }
+            gain += clearAttack(SPINS[spot.spin], n, b2b, combo) + (clear ? ALL_CLEAR : 0) + (b2b > 0 ? .5 : 0) - .35;
+          } else combo = -1;
+          if (piece === 'T' && spot.spin !== 2) gain -= .7; // keep T pieces for spins
+          const value = gain + judge(left), id = left.join() + hold + next;
+          if (grown.has(id) && grown.get(id).value >= value) continue;
+          grown.set(id, { rows: left, now: queue[next], hold, next: next + 1, b2b, combo, gain, value, first: node.first || { ...spot, type: piece, held } });
+        }
+      }
+      yield best;
+    }
+    beam = [...grown.values()].sort((a, b) => b.value - a.value).slice(0, BEAM);
+    if (!beam.length) break;
+    best = beam[0].first;
+    if (!beam[0].now) break;
+  }
+  return best;
+}
+
+function botThink() {
+  const pace = 1000 / g.bot.speed;
+  Object.assign(g.bot, { search: null, choice: null, keys: null, wait: pace * (.7 + .6 * Math.random()) });
+}
+// Continues the search until it is done or the time is up.
+function searchFor(budget) {
+  const b = g.bot;
+  if (!g.piece || b.keys || b.done === g.piece) return;
+  b.search ||= search();
+  const until = performance.now() + budget;
+  do {
+    const { value, done } = b.search.next();
+    b.choice = value || b.choice;
+    if (done) { b.done = g.piece; return; }
+  } while (performance.now() < until);
+}
+function stepBot(dt) {
+  const b = g.bot, p = g.piece;
+  g.time += dt;
+  if (!p) return;
+  b.wait -= dt;
+  if (!b.keys) {
+    // Falls like any piece while the bot thinks.
+    for (p.fall += leagueGravity() * dt; p.fall >= 1; p.fall--) if (!grounded(p)) p.y--;
+    if (b.wait > KEY_TIME * 5) return;
+    searchFor(Infinity);
+    b.keys = botKeys();
+  }
+  if (b.wait > KEY_TIME * b.keys.length) return;
+  const key = b.keys.shift();
+  if (key === 'hold') hold();
+  else if (!key) hardDrop();
+  else if (key === 'left' || key === 'right') shift(key);
+  else if (key === 'down') { fallOne(); while (b.keys[0] === 'down') { b.keys.shift(); fallOne(); } }
+  else rotate({ cw: 1, ccw: 3, r180: 2 }[key]);
+}
+// The key presses for the chosen spot, worked out from where the piece is now.
+function botKeys() {
+  const { choice } = g.bot, rows = g.board.slice(0, BOT_ROWS).map(row => row.reduce((bits, c, x) => c ? bits | 1 << x : bits, 0));
+  if (!choice) return [];
+  const from = choice.held ? { x: choice.type === 'O' ? 4 : 3, y: VISIBLE + 1, r: 0 } : g.piece;
+  const same = s => s.x === choice.x && s.y === choice.y && s.r === choice.r && s.spin === choice.spin;
+  let spot = reach(rows, choice.type, from.x, from.y, from.r).find(same);
+  const keys = [];
+  for (; spot?.from; spot = spot.from) keys.unshift(spot.key);
+  while (keys.at(-1) === 'down') keys.pop(); // the hard drop covers these
+  if (choice.held) keys.unshift('hold');
+  return keys;
 }
 
 // ---------- Input ----------
@@ -585,6 +813,7 @@ function showMenu(title, text, playLabel) {
   playBtn.textContent = playLabel;
   $('restart').hidden = $('quit').hidden = phase !== 'paused';
   $('modes').hidden = $('home').hidden = phase === 'paused';
+  $('leagueTypes').hidden = phase === 'paused' || cfg.mode !== 'league';
   overlay.hidden = false;
 }
 function hideMenu() {
@@ -598,6 +827,7 @@ function pause() {
   showMenu('Paused', '', 'Resume');
 }
 function endGame(finished) {
+  if (g.bot) { g.lost = true; return; } // the player's next step ends the match
   phase = 'over';
   releaseAll();
   const { mode, score, time, lines } = g;
@@ -606,6 +836,11 @@ function endGame(finished) {
     if (finished && !(bests.sprint <= time)) { bests.sprint = time; isBest = true; }
     text = finished ? `Time ${clock(time)}` : `${lines} of 40 lines`;
     if (bests.sprint) text += `\nBest ${clock(bests.sprint)}`;
+  } else if (g.rival) {
+    const rate = (n, by = 60000) => (time ? n / time * by : 0);
+    const line = (name, of) => `\n${name} ${of(g)} (bot ${of(g.rival)})`;
+    text = `Time ${clock(time)}` + line('Lines sent', x => x.attack) + line('Attack/min', x => rate(x.attack).toFixed(1))
+      + line('Pieces/s', x => rate(x.pieces, 1000).toFixed(2)) + line('VS score', x => rate(x.attack + x.dug, 100000).toFixed(1));
   } else if (mode === 'league') {
     text = `Survived ${clock(time)}`;
     // Survival is only comparable at the same garbage rate.
@@ -620,13 +855,20 @@ function endGame(finished) {
     text = `Score ${score.toLocaleString()}\nBest ${(bests[mode] || 0).toLocaleString()}`;
   }
   writeStore('tetris.bests', bests);
-  showMenu(isBest ? 'New best' : finished ? 'Finished' : 'Game over', text, 'Play again');
+  showMenu(g.rival ? finished ? 'You won' : 'You lost' : isBest ? 'New best' : finished ? 'Finished' : 'Game over', text, 'Play again');
 }
 playBtn.onclick = () => phase === 'paused' ? begin(900) : newGame();
 $('restart').onclick = newGame;
-$('quit').onclick = () => { phase = 'menu'; g = null; showMenu('Tetris', '', 'Play'); };
+$('quit').onclick = () => { phase = 'menu'; g = null; resize(); showMenu('Tetris', '', 'Play'); };
 for (const radio of document.querySelectorAll('[name=mode]')) {
-  radio.onchange = () => { cfg.mode = radio.value; saveCfg(); };
+  radio.onchange = () => {
+    cfg.mode = radio.value;
+    $('leagueTypes').hidden = cfg.mode !== 'league';
+    saveCfg();
+  };
+}
+for (const radio of document.querySelectorAll('[name=leagueType]')) {
+  radio.onchange = () => { cfg.leagueType = radio.value; saveCfg(); };
 }
 
 // ---------- Settings dialog ----------
@@ -657,6 +899,8 @@ function buildSettings() {
   $('gameplay').prepend(row);
   buildBinds();
   document.querySelector(`[name=mode][value=${cfg.mode}]`).checked = true;
+  document.querySelector(`[name=leagueType][value=${cfg.leagueType}]`).checked = true;
+  $('leagueTypes').hidden = phase === 'paused' || cfg.mode !== 'league';
 }
 function buildBinds() {
   $('binds').replaceChildren(...Object.entries(ACTION_NAMES).map(([act, name]) => {
@@ -696,7 +940,7 @@ dialog.addEventListener('close', () => { listening = null; });
 $('openSettings').onclick = () => { buildSettings(); dialog.showModal(); };
 $('closeSettings').onclick = () => dialog.close();
 $('resetSettings').onclick = () => {
-  cfg = { ...structuredClone(DEFAULTS), mode: cfg.mode };
+  cfg = { ...structuredClone(DEFAULTS), mode: cfg.mode, leagueType: cfg.leagueType };
   listening = null;
   saveCfg();
   buildSettings();
@@ -705,7 +949,7 @@ $('resetSettings').onclick = () => {
 // ---------- Sound ----------
 let audio = null;
 function beep(freq, length) {
-  if (!cfg.volume) return;
+  if (!cfg.volume || g?.bot) return;
   try {
     audio ||= new AudioContext();
     if (audio.state === 'suspended') audio.resume();
@@ -722,10 +966,12 @@ function beep(freq, length) {
 
 // ---------- Drawing ----------
 const canvas = $('game'), ctx = canvas.getContext('2d');
-const W = 21, H = 23, BX = 5.5, TOP = 2.7; // layout, in cells
-let C = 30;
+const H = 23, BX = 5.5, TOP = 2.7; // layout, in cells
+let W = 21, C = 30, BOT_SIZE = .8;  // W grows to fit the bot's board, drawn at BOT_SIZE
 function resize() {
   const touch = matchMedia('(pointer: coarse)').matches ? 180 : 0;
+  BOT_SIZE = innerWidth < innerHeight ? .5 : .8;
+  W = g?.rival ? 21.8 + COLS * BOT_SIZE : 21;
   C = Math.max(8, Math.floor(Math.min((innerWidth - 8) / W, (innerHeight - 16 - touch) / H)));
   const dpr = devicePixelRatio || 1;
   canvas.width = W * C * dpr;
@@ -859,16 +1105,38 @@ function draw() {
     text(name, .3, y, .6, '#a0a6b4');
     numberText(String(value), .3, y + .85, String(value).length > 8 ? .75 : .9, '#eceef2');
   });
+  if (g.rival) drawBot(g.rival);
   if (phase === 'ready') {
     ctx.textAlign = 'center';
     text('Ready', BX + COLS / 2, TOP + 9, 1.6, '#eceef2', true);
   }
+}
+function drawBot(foe) {
+  const s = Math.floor(C * BOT_SIZE), left = Math.round(21.4 * C), floor = Math.round((TOP + VISIBLE) * C), top = floor - VISIBLE * s;
+  ctx.fillStyle = '#0c0d11';
+  ctx.fillRect(left, top, COLS * s, VISIBLE * s);
+  ctx.strokeStyle = '#6b7080';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(left - 1, top - 1, COLS * s + 2, VISIBLE * s + 2);
+  const cell = (x, y, type) => block(left + x * s, floor - (y + 1) * s, s, type);
+  for (let y = 0; y < VISIBLE + 2; y++) for (let x = 0; x < COLS; x++) if (foe.board[y][x]) cell(x, y, foe.board[y][x]);
+  if (foe.piece) for (const [c, w] of SHAPES[foe.piece.type][foe.piece.r]) cell(foe.piece.x + c, foe.piece.y - w, foe.piece.type);
+  let y = 0;
+  for (const a of foe.incoming) {
+    const from = Math.min(y, VISIBLE), to = Math.min(y += a.lines, VISIBLE);
+    ctx.fillStyle = a.landsAt <= foe.time ? '#ff4b4b' : '#8c3a3e';
+    ctx.fillRect(left - .32 * C, floor - to * s + 1, .2 * C, (to - from) * s - 2);
+  }
+  const size = BOT_SIZE < .6 ? .8 : .65, x = left / C, line = top / C - 2.4 * s / C - .3; // clear of a piece above the well
+  text('Generic bot', x, line - size * 1.3, .74, '#eceef2', true);
+  numberText(`${(foe.attack / Math.max(1, foe.time) * 60000).toFixed(0)} attack/min`, x, line, size, '#a0a6b4');
 }
 // Lightens a piece color enough to read as text on the dark page.
 const tint = hex => `color-mix(in srgb, ${hex} 65%, white)`;
 
 function frame() {
   advance();
+  if (phase === 'playing' && g.rival) asBot(() => searchFor(3));
   draw();
   requestAnimationFrame(frame);
 }
