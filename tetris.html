@@ -21,12 +21,12 @@
   }
   #stage { position: relative; line-height: 0; }
   #overlay {
-    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    position: fixed; inset: 0; z-index: 1; display: flex; overflow-y: auto; padding: 8px;
     line-height: 1.4; background: rgb(20 22 27 / .72);
   }
   #menu {
-    width: min(320px, 92vw); padding: 22px; background: var(--panel);
-    border: 1px solid var(--line); border-radius: 6px; display: grid; gap: 14px;
+    width: min(320px, 100%); margin: auto; padding: 18px; background: var(--panel);
+    border: 1px solid var(--line); border-radius: 6px; display: grid; gap: 10px;
   }
   h1 { margin: 0; font-size: 28px; line-height: 1.15; }
   #menuText { margin: -6px 0 0; color: var(--muted); white-space: pre-line; }
@@ -42,12 +42,20 @@
   #home:hover { color: var(--text); }
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   #modes, #leagueTypes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  :is(#modes, #leagueTypes) label { position: relative; cursor: pointer; }
+  #ranks > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  @media (max-height: 740px) {
+    #menu { gap: 7px; padding: 14px; line-height: 1.25; }
+    #menu button.primary { padding: 9px; }
+    #menu button { padding: 6px; }
+    #menu :is(#modes, #leagueTypes, #ranks) span { padding: 5px; }
+  }
+  #ranks p { margin: 0 0 6px; color: var(--muted); font-size: 14px; }
+  :is(#modes, #leagueTypes, #ranks) label { position: relative; cursor: pointer; }
   #modes .wide { grid-column: 1 / -1; }
-  :is(#modes, #leagueTypes) input { position: absolute; opacity: 0; inset: 0; }
-  :is(#modes, #leagueTypes) span { display: block; padding: 8px; text-align: center; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); }
-  :is(#modes, #leagueTypes) input:checked + span { border-color: var(--accent); color: var(--text); }
-  :is(#modes, #leagueTypes) input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  :is(#modes, #leagueTypes, #ranks) input { position: absolute; opacity: 0; inset: 0; }
+  :is(#modes, #leagueTypes, #ranks) span { display: block; padding: 8px; text-align: center; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); }
+  :is(#modes, #leagueTypes, #ranks) input:checked + span { border-color: var(--accent); color: var(--text); }
+  :is(#modes, #leagueTypes, #ranks) input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   dialog {
     width: min(560px, 94vw); max-height: 90dvh; padding: 0; color: var(--text);
@@ -97,6 +105,8 @@
           <label><input type="radio" name="leagueType" value="versus"><span>Versus bot</span></label>
           <label><input type="radio" name="leagueType" value="survival"><span>Survival</span></label>
         </fieldset>
+        <fieldset id="ranks" aria-label="Bot rank"><p id="rankText"></p><div></div></fieldset>
+        <button id="saveReplay" hidden>Download replay (.ttrm)</button>
         <button id="quit" hidden>Quit to menu</button>
         <button id="openSettings">Settings and controls</button>
         <a id="home" href="index.html">Home</a>
@@ -152,11 +162,14 @@ const fromR = [[0, 0], [1, 0], [1, -1], [0, 2], [1, 2]];
 const left = [[0, 0], [1, 0], [1, 1], [0, -2], [1, -2]];
 const fromL = [[0, 0], [-1, 0], [-1, -1], [0, 2], [-1, 2]];
 const KICKS = { '01': right, '21': right, '10': fromR, '12': fromR, '23': left, '03': left, '32': fromL, '30': fromL };
-const iA = [[0, 0], [-2, 0], [1, 0], [-2, -1], [1, 2]];
-const iB = [[0, 0], [2, 0], [-1, 0], [2, 1], [-1, -2]];
-const iC = [[0, 0], [-1, 0], [2, 0], [-1, 2], [2, -1]];
-const iD = [[0, 0], [1, 0], [-2, 0], [1, -2], [-2, 1]];
-const KICKS_I = { '01': iA, '32': iA, '10': iB, '23': iB, '12': iC, '03': iC, '21': iD, '30': iD };
+// The I piece kicks as in TETR.IO's SRS+.
+const KICKS_I = {
+  '01': [[0, 0], [1, 0], [-2, 0], [-2, -1], [1, 2]], '10': [[0, 0], [-1, 0], [2, 0], [-1, -2], [2, 1]],
+  '12': [[0, 0], [-1, 0], [2, 0], [-1, 2], [2, -1]], '21': [[0, 0], [-2, 0], [1, 0], [-2, 1], [1, -2]],
+  '23': [[0, 0], [2, 0], [-1, 0], [2, 1], [-1, -2]], '32': [[0, 0], [1, 0], [-2, 0], [1, 2], [-2, -1]],
+  '30': [[0, 0], [1, 0], [-2, 0], [1, -2], [-2, 1]], '03': [[0, 0], [-1, 0], [2, 0], [2, -1], [-1, 2]],
+  '02': [[0, 0], [0, 1]], '20': [[0, 0], [0, -1]], '13': [[0, 0], [1, 0]], '31': [[0, 0], [-1, 0]],
+};
 const KICKS_180 = {
   '02': [[0, 0], [0, 1], [1, 1], [-1, 1], [1, 0], [-1, 0]],
   '20': [[0, 0], [0, -1], [-1, -1], [1, -1], [-1, 0], [1, 0]],
@@ -169,7 +182,7 @@ const SDF_INF = 41;
 const DEFAULTS = {
   das: 133, arr: 10, sdf: 20, dcd: 0,
   spins: 'all', lockDelay: 500, startLevel: 1, garbage: 30, next: 5, ghost: 35, volume: 30, mode: 'marathon',
-  leagueType: 'versus', botSpeed: 1.8,
+  leagueType: 'versus', botRank: 'SS',
   keys: {
     left: ['ArrowLeft', ''], right: ['ArrowRight', ''], soft: ['ArrowDown', ''], hard: ['Space', ''],
     cw: ['ArrowUp', 'KeyX'], ccw: ['KeyZ', ''], r180: ['KeyA', ''], hold: ['KeyC', 'ShiftLeft'],
@@ -191,7 +204,6 @@ const SLIDERS = {
   gameplay: [
     ['lockDelay', 'Lock delay', 'Time on the ground before a piece locks', 100, 2000, 50, ms],
     ['startLevel', 'Starting level', 'Marathon only, from the next game', 1, 20, 1, String],
-    ['botSpeed', 'Bot speed', 'League versus, pieces per second, from the next game; SS players average about 1.8', .5, 4, .1, v => v.toFixed(1)],
     ['garbage', 'Incoming garbage', 'League survival, lines per minute, from the next game', 0, 120, 5, v => v || 'Off'],
     ['next', 'Next pieces', '', 1, 6, 1, String],
     ['ghost', 'Ghost piece', '', 0, 100, 5, v => v ? v + '%' : 'Off'],
@@ -219,11 +231,25 @@ const ATTACK = { none: [0, 0, 1, 2, 4], mini: [0, 0, 1, 2, 10], full: [0, 2, 4, 
 const SURGE_AT = 4;             // a B2B chain this long sends its length in lines when it breaks
 const ALL_CLEAR = 5, ALL_CLEAR_B2B = 2;
 const GARBAGE_CAP = 8;          // most rows that can rise after one piece
-const GARBAGE_TRAVEL = 333;     // ms before an attack can land
+const GARBAGE_TRAVEL = 20;      // frames before an attack can land
 // In survival there is no opponent, so attacks of these sizes arrive at random.
 const RAID_SIZES = [1, 1, 2, 2, 4, 4, 4, 5, 6];
 // Attacks in both directions grow after three minutes, gravity after two.
-const attackScale = () => 1 + Math.max(0, g.time - 180000) / 1000 * .008;
+// Added up frame by frame like TETR.IO does, so that rounding comes out the same in replays.
+const scales = [1];
+function attackScale() {
+  const late = Math.max(0, frameNow() - 10800);
+  while (scales.length <= late) scales.push(scales.at(-1) + .008 / 60);
+  return scales[late];
+}
+// Replays keep time in 1/60 s frames, split into hundredths.
+const ticks = (of = g) => Math.floor(of.time * 6 + 1e-4);
+const frameNow = (of = g) => Math.floor(ticks(of) / 100);
+// TETR.IO's random numbers: pieces and garbage holes follow from a game's seed.
+function randomFrom(seed) {
+  let value = seed;
+  return () => ((value = 16807 * value % 2147483647) - 1) / 2147483646;
+}
 const leagueGravity = () => .06 * (.02 + Math.max(0, g.time - 120000) / 1000 * .0035); // rows per ms
 const surgeSize = (b2b = g.b2b) => b2b >= SURGE_AT ? Math.floor(b2b * attackScale()) : 0;
 const incomingLines = () => g.incoming.reduce((sum, a) => sum + a.lines, 0);
@@ -234,34 +260,56 @@ function scheduleRaid() {
   g.raid = RAID_SIZES[Math.floor(Math.random() * RAID_SIZES.length)];
   g.raidAt = g.garbageRate ? g.time + g.raid / g.garbageRate * 60000 * (.5 + Math.random()) : Infinity;
 }
+// An attack reaches the other board on the next frame and can land GARBAGE_TRAVEL later.
 function receive(lines, by = g) {
-  by.incoming.push({ lines, landsAt: by.time + GARBAGE_TRAVEL, hole: Math.floor(Math.random() * COLS) });
+  by.coming.push({ lines, frame: frameNow() + 1 });
 }
-// Outgoing lines cancel incoming ones first, oldest attack first; the rest reach the rival.
-function send(lines) {
-  g.attack += lines;
-  while (lines > 0 && g.incoming.length) {
-    const first = g.incoming[0], n = Math.min(lines, first.lines);
-    first.lines -= n;
-    lines -= n;
-    if (!first.lines) g.incoming.shift();
+function arrive() {
+  const now = frameNow();
+  while (g.coming.length && g.coming[0].frame <= now) {
+    const { lines, frame } = g.coming.shift();
+    g.incoming.push({ lines, lands: frame + GARBAGE_TRAVEL });
+    g.received.push({ lines, frame, seen: g.attacks });
   }
-  if (lines > 0 && g.rival) receive(lines, g.rival);
+}
+// Picks the column of the next hole. Every attack gets a new one.
+function moveHole() {
+  g.hole = Math.floor(g.holeRandom() * COLS);
+}
+function endAttack() {
+  g.incoming.shift();
+  g.holeRandom();
+  moveHole();
+}
+// Outgoing attacks cancel incoming ones first, oldest first; the rest reach the rival.
+// Returns how many lines got through.
+function send(attacks) {
+  let through = 0;
+  for (let lines of attacks) {
+    g.attack += lines;
+    while (lines > 0 && g.incoming.length) {
+      const first = g.incoming[0], n = Math.min(lines, first.lines);
+      first.lines -= n;
+      lines -= n;
+      if (!first.lines) endAttack();
+    }
+    if (!lines) continue;
+    through += lines;
+    if (g.rival) { g.attacks++; receive(lines, g.rival); }
+  }
+  return through;
 }
 // Raises landed garbage; returns false if it pushes blocks out of the top.
 function raiseGarbage() {
   let room = GARBAGE_CAP, safe = true;
-  while (room > 0 && g.incoming.length && g.incoming[0].landsAt <= g.time) {
-    const first = g.incoming[0], n = Math.min(room, first.lines);
-    for (let i = 0; i < n; i++) {
-      const row = Array(COLS).fill('garbage');
-      row[first.hole] = null;
-      g.board.unshift(row);
-      if (g.board.pop().some(Boolean)) safe = false;
-    }
-    first.lines -= n;
-    room -= n;
-    if (!first.lines) g.incoming.shift();
+  for (; room > 0 && g.incoming.length && g.incoming[0].lands <= frameNow(); room--) {
+    if (g.hole === null) moveHole();
+    else g.holeRandom(); // TETR.IO draws a number for every row, used or not
+    const row = Array(COLS).fill('garbage');
+    row[g.hole] = null;
+    g.board.unshift(row);
+    if (g.board.pop().some(Boolean)) safe = false;
+    if (!--g.incoming[0].lines) endAttack();
   }
   if (room < GARBAGE_CAP) beep(110, .1);
   return safe;
@@ -289,14 +337,17 @@ function createGame(bags) {
     startLevel: cfg.mode === 'marathon' ? cfg.startLevel : 1, action: null,
     garbageRate: cfg.garbage, incoming: [], raid: 0, raidAt: Infinity, attack: 0, dug: 0,
     bags, bagsUsed: 0, rival: null, bot: null,
+    coming: [], attacks: 0, hole: null, holeRandom: randomFrom(bags.seed), log: [], received: [],
   };
 }
 function newGame() {
   const bags = [];
+  bags.seed = 1 + Math.floor(Math.random() * 2147483645);
+  bags.random = randomFrom(bags.seed);
   g = createGame(bags);
   if (g.mode === 'league' && cfg.leagueType === 'versus') {
     const foe = createGame(bags); // both sides get the same pieces, as in Tetra League
-    foe.bot = { speed: cfg.botSpeed };
+    foe.bot = botOf(cfg.botRank);
     foe.rival = g;
     g.rival = foe;
     asBot(refill);
@@ -321,9 +372,9 @@ const level = () => g.mode === 'league' ? 1 : Math.min(20, g.startLevel + Math.f
 function refill() {
   while (g.queue.length < 7) {
     if (g.bagsUsed === g.bags.length) {
-      const bag = [...'IOTSZJL'];
+      const bag = [...'ZLOSIJT']; // the order TETR.IO shuffles from
       for (let i = 6; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
+        const j = Math.floor(g.bags.random() * (i + 1));
         [bag[i], bag[j]] = [bag[j], bag[i]];
       }
       g.bags.push(bag);
@@ -344,7 +395,10 @@ function spawn(type) {
   };
   if (g.bot) { if (!g.holdUsed) botThink(); }
   else input.dcd = cfg.dcd;
-  if (!fits(g.piece)) {
+  // TETR.IO pieces appear one row higher, so in League that row has to be free as well,
+  // except right after a clear, when it lets a piece in above the blocks.
+  const tight = g.mode === 'league' && !g.log.at(-1)?.lines && !fits(g.piece, 0, 1);
+  if (tight || !fits(g.piece)) {
     if (g.mode !== 'zen') return endGame(false);
     g.board = Array.from({ length: ROWS }, emptyRow);
     g.combo = g.b2b = -1;
@@ -382,7 +436,7 @@ function rotate(turn) {
   const p = g.piece;
   if (p.type === 'O') return;
   const to = (p.r + turn) % 4, key = `${p.r}${to}`;
-  const table = turn === 2 ? KICKS_180 : p.type === 'I' ? KICKS_I : KICKS;
+  const table = p.type === 'I' ? KICKS_I : turn === 2 ? KICKS_180 : KICKS;
   const i = table[key].findIndex(([x, y]) => fits(p, x, y, to));
   if (i < 0) return;
   p.x += table[key][i][0];
@@ -434,6 +488,8 @@ function detectSpin(p) {
 const CLEAR_NAMES = ['', 'Single', 'Double', 'Triple', 'Quad'];
 function lockPiece() {
   const p = g.piece, spin = detectSpin(p), lvl = level(), league = g.mode === 'league';
+  const entry = { at: ticks(), type: p.type, x: p.x, y: p.y, r: p.r, spin: SPINS.indexOf(spin), held: g.holdUsed, rows: boardBits(), lines: 0, attack: 0, sent: 0, allClear: false };
+  g.log.push(entry);
   let above = true;
   for (const [c, w] of SHAPES[p.type][p.r]) {
     g.board[p.y - w][p.x + c] = p.type;
@@ -442,7 +498,7 @@ function lockPiece() {
   g.pieces++;
 
   // Rows vanish and the next piece spawns in this same call: no clear delay.
-  g.dug += g.board.filter(row => row.includes('garbage') && !row.includes(null)).length;
+  g.dug += entry.dug = g.board.filter(row => row.includes('garbage') && !row.includes(null)).length;
   g.board = g.board.filter(row => row.includes(null));
   const n = ROWS - g.board.length;
   while (g.board.length < ROWS) g.board.push(emptyRow());
@@ -453,6 +509,7 @@ function lockPiece() {
   if (n) {
     const allClear = g.board[0].every(c => c === null);
     let surge = 0;
+    Object.assign(entry, { lines: n, allClear });
     text.push(CLEAR_NAMES[n]);
     g.lines += n;
     g.combo++;
@@ -460,22 +517,26 @@ function lockPiece() {
       g.b2b += league && allClear ? ALL_CLEAR_B2B : 1;
       if (g.b2b > 0) { points *= 1.5; text.push(`B2B ×${g.b2b}`); }
     } else {
-      if (league) surge = surgeSize();
+      surge = surgeSize();
       g.b2b = -1;
     }
     if (g.combo > 0) { points += 50 * g.combo; text.push(`Combo ${g.combo}`); }
     if (allClear) { points += [0, 800, 1200, 1800, 2000][n]; text.push('All clear'); }
+    const third = Math.round(surge / 3); // a surge arrives as three attacks
+    const attacks = [third, third, surge - 2 * third, clearAttack(spin, n), allClear ? Math.floor(ALL_CLEAR * attackScale()) : 0].filter(Boolean);
+    const sent = attacks.reduce((a, b) => a + b, 0);
+    Object.assign(entry, { attack: sent, sent }); // solo modes only note it, for the replay file
     if (league) {
       if (surge) text.push(`Surge ${surge}`);
-      const sent = clearAttack(spin, n) + surge + (allClear ? Math.floor(ALL_CLEAR * attackScale()) : 0);
       if (sent) text.push(`${sent} sent`);
-      send(sent);
+      entry.sent = send(attacks);
     }
     beep(spin || n === 4 ? 880 : 440 + 60 * Math.min(g.combo, 10), .12);
   } else {
     g.combo = -1;
     beep(170, .04);
   }
+  Object.assign(entry, { combo: g.combo, b2b: g.b2b });
   g.score += points * lvl;
   if (text.length) g.action = { text, color: spin ? p.type : n === 4 ? 'I' : null, at: g.time };
 
@@ -511,6 +572,7 @@ function step(dt) {
     receive(Math.floor(g.raid * attackScale()));
     scheduleRaid();
   }
+  arrive();
   if (g.rival) {
     asBot(() => stepBot(dt));
     if (g.rival.lost) return endGame(true);
@@ -540,6 +602,27 @@ function step(dt) {
    sees: its board, hold and next pieces. It does not look for the best move. It weighs every
    placement as SS-rank players did in real replays, and picks in proportion to that. */
 const FULL = (1 << COLS) - 1, BOT_ROWS = 26, KEY_TIME = 32;
+// speed: pieces per second. heat: how freely it strays from its favourite placement.
+// aim: how hard it works towards quads and T-spins. bite: how much it wants to attack rather than
+// just clear, and to keep its back-to-back chain. ahead: how many of its favourite placements it
+// follows one piece further, and trust: how much that counts. leave: how much it puts off digging while its stack is low.
+// book: how often it plays an opener.
+const RANKS = {
+  'A-': { speed: 1.22, heat: .85, aim: .35, bite: 0, ahead: 0, trust: 0, leave: 1.6, book: .15 },
+  'A': { speed: 1.29, heat: .78, aim: .45, bite: 0, ahead: 0, trust: 0, leave: 1.8, book: .25 },
+  'A+': { speed: 1.38, heat: .65, aim: .6, bite: 0, ahead: 0, trust: 0, leave: 2, book: .35 },
+  'S-': { speed: 1.5, heat: .6, aim: .65, bite: 0, ahead: 0, trust: 0, leave: 1.9, book: .5 },
+  'S': { speed: 1.62, heat: .5, aim: .9, bite: .1, ahead: 2, trust: .3, leave: 2.2, book: .65 },
+  'S+': { speed: 1.79, heat: .45, aim: 1.1, bite: .2, ahead: 2, trust: .5, leave: 2.2, book: .8 },
+  'SS': { speed: 2.01, heat: .4, aim: 1.2, bite: .3, ahead: 3, trust: .6, leave: 2.5, book: 1 },
+  'U': { speed: 2.4, heat: .12, aim: 1.5, bite: .7, ahead: 8, trust: 1, leave: 1, book: 1 },
+};
+const botOf = rank => ({ rank, ...RANKS[rank], book: Math.random() < RANKS[rank].book ? {} : { over: true } });
+// Averages of TETR.IO players at each rank: APM, pieces per second, VS (ch.tetr.io, December 2026).
+const RANK_AVERAGES = {
+  'A-': [26, 1.22, 56], 'A': [30, 1.29, 63], 'A+': [35, 1.38, 74], 'S-': [41, 1.5, 88],
+  'S': [49, 1.62, 103], 'S+': [59, 1.79, 124], 'SS': [75, 2.01, 156], 'U': [102, 2.4, 208],
+};
 // Time per piece compared with the average, spread as in the same replays.
 const PACE = [.4, .47, .53, .57, .61, .65, .69, .73, .78, .82, .87, .92, .97, 1.03, 1.1, 1.18, 1.3, 1.5, 1.85, 2.9];
 
@@ -595,7 +678,7 @@ function reach(rows, type, x, y, r) {
     const s = todo[i];
     for (const [key, dx] of [['left', -1], ['right', 1]]) if (open(rows, type, s.r, s.x + dx, s.y)) visit(s.x + dx, s.y, s.r, 0, s, key);
     if (type !== 'O') for (const [key, turn] of TURNS) {
-      const to = (s.r + turn) % 4, kicks = (turn === 2 ? KICKS_180 : type === 'I' ? KICKS_I : KICKS)[`${s.r}${to}`];
+      const to = (s.r + turn) % 4, kicks = (type === 'I' ? KICKS_I : turn === 2 ? KICKS_180 : KICKS)[`${s.r}${to}`];
       const k = kicks.findIndex(([dx, dy]) => open(rows, type, to, s.x + dx, s.y + dy));
       if (k < 0) continue;
       const nx = s.x + kicks[k][0], ny = s.y + kicks[k][1];
@@ -681,7 +764,7 @@ const holesIn = rows => {
 };
 
 // Yields after each placement it weighs, so the work can be spread over several frames.
-function* consider({ rows, dirty, type, x, y, r, hold, queue, b2b, combo, incoming }) {
+function* consider({ rows, dirty, type, x, y, r, hold, queue, b2b, combo, incoming, brief }) {
   const was = survey(rows), out = [], options = [[type, false, queue[0]]];
   const other = hold || queue[0];
   if (other && other !== type) options.push([other, true, hold ? queue[0] : queue[1]]);
@@ -697,16 +780,16 @@ function* consider({ rows, dirty, type, x, y, r, hold, queue, b2b, combo, incomi
       const chain = n && (spot.spin || n === 4) ? b2b + 1 : n ? -1 : b2b;
       const attack = n ? clearAttack(SPINS[spot.spin], n, chain, combo + 1) + (chain < 0 ? surgeSize(b2b) : 0) + (left[0] ? 0 : ALL_CLEAR) : 0;
       const next = { attack: 0, lines: 0, holes: 99 }, base = holesIn(left);
-      if (following) for (const then of reach(left, following, following === 'O' ? 4 : 3, VISIBLE + 1, 0)) {
+      if (following && !brief) for (const then of reach(left, following, following === 'O' ? 4 : 3, VISIBLE + 1, 0)) {
         let lines = 0;
         for (const [w, bits] of MASKS[following][then.r][then.x + 2]) if ((left[then.y - w] | bits) === FULL) lines++;
         if (lines) next.attack = Math.max(next.attack, ATTACK[SPINS[then.spin] || 'none'][lines]);
         next.lines = Math.max(next.lines, lines);
         next.holes = Math.min(next.holes, holesIn(drop(left, following, then)) - base);
       }
-      if (next.holes === 99) next.holes = 4;
+      if (next.holes === 99) next.holes = brief ? 0 : 4;
       const now = survey(left);
-      out.push({ ...spot, type: piece, held, plan: intent(was, now, n, spot.spin, piece), facts: weigh(was, now, {
+      out.push({ ...spot, type: piece, held, plan: intent(was, now, n, spot.spin, piece, attack, chain < 0 && b2b > 0, dug), facts: weigh(was, now, {
         n, spin: spot.spin, piece, dug, attack, held, b2b, combo, incoming, low, tSoon: soon.includes('T'), iSoon: soon.includes('I'), next }) });
       yield out;
     }
@@ -729,21 +812,21 @@ function appeal(facts) {
 }
 // Picks in proportion to how often a person would, so it varies and errs the way they do.
 function choose(options) {
-  const heat = Math.max(...g.board.map((row, y) => row.some(Boolean) ? y + 1 : 0)) >= PLAN.until ? PLAN.focus : HEAT; // danger sharpens choices
-  const scores = options.map(o => appeal(o.facts) + o.plan), best = Math.max(...scores);
+  const heat = Math.max(...g.board.map((row, y) => row.some(Boolean) ? y + 1 : 0)) >= PLAN.until ? PLAN.focus * g.bot.heat / RANKS.SS.heat : g.bot.heat; // danger sharpens choices
+  const scores = options.map(o => o.score + (o.later || 0)), best = Math.max(...scores);
   const odds = scores.map(v => Math.exp((v - best) / heat));
   let left = Math.random() * odds.reduce((a, b) => a + b, 0);
   return options[odds.findIndex(v => (left -= v) <= 0)] || options[scores.indexOf(best)];
 }
-const HEAT = .45;
 // One placement at a time says little about where a player is heading, so whole games came out
-// with too few quads and T-spins. HEAT and these nudges were set so that full games match the replays.
+// with too few quads and T-spins. RANKS.SS.heat and these nudges were set so that full games match the replays.
 // To redo this with other replays, see tetrio-bot/tools/league/README.md.
 const PLAN = { small: .5, quad: 2, tspin: 1.6, slot: .4, ready: .3, wasteT: .4, until: 12, focus: .2 };
-function intent(was, now, n, spin, piece) {
+function intent(was, now, n, spin, piece, attack, breaks, dug) {
   const calm = Math.max(0, Math.min(1, (PLAN.until - was.top) / 4)); // plans give way as the stack gets high
-  return calm * ((n && n < 3 && !spin ? -PLAN.small : 0) + PLAN.slot * (now.slots - was.slots) + PLAN.ready * (now.open4 - was.open4)
-    - (piece === 'T' && !(spin && n) ? PLAN.wasteT : 0)) + (n === 4 ? PLAN.quad : 0) + (spin === 2 && n ? PLAN.tspin * n : 0);
+  return g.bot.aim * (calm * ((n && n < 3 && !spin ? -PLAN.small : 0) + PLAN.slot * (now.slots - was.slots) + PLAN.ready * (now.open4 - was.open4)
+    - (piece === 'T' && !(spin && n) ? PLAN.wasteT : 0)) + (n === 4 ? PLAN.quad : 0) + (spin === 2 && n ? PLAN.tspin * n : 0))
+    + g.bot.bite * (attack - (n && !spin && n < 4 ? 1 : 0) - (breaks ? 1.5 : 0)) - g.bot.leave * Math.max(calm, .5) * dug;
 }
 
 // ---------- Openers ----------
@@ -963,6 +1046,25 @@ function turnPage(book, rows, base, move) {
   for (const next of book.moves) next.y += shift;
 }
 
+// Stronger bots try their favourite placements and weigh the best follow-up of each as well.
+function* thinkAhead(now, options) {
+  const { ahead, trust } = g.bot, best = options.toSorted((a, b) => b.score - a.score).slice(0, ahead);
+  for (const o of best) {
+    const line = [...now.queue], hold = o.held ? now.type : now.hold;
+    if (o.held && !now.hold) line.shift();
+    const type = line.shift(), shape = MASKS[o.type][o.r][o.x + 2], full = [];
+    for (const [w, bits] of shape) if ((now.rows[o.y - w] | bits) === FULL) full.push(o.y - w);
+    const n = full.length, charge = n && (o.spin || n === 4);
+    const then = yield* consider({
+      rows: drop(now.rows, o.type, o), dirty: now.dirty.filter((_, y) => !full.includes(y)).concat(full.map(() => 0)),
+      type, x: type === 'O' ? 4 : 3, y: VISIBLE + 1, r: 0, hold, queue: line, incoming: now.incoming,
+      b2b: charge ? now.b2b + 1 : n ? -1 : now.b2b, combo: n ? now.combo + 1 : -1, brief: true,
+    });
+    o.later = then.length ? trust * Math.max(...then.map(t => appeal(t.facts) + t.plan)) : -99;
+  }
+  const worst = Math.min(...best.map(o => o.later));
+  for (const o of options) o.later ??= worst - 1;
+}
 // What the bot does with this piece: the next move of its opener, else its own pick.
 function* decide(now, book) {
   const base = now.dirty.lastIndexOf(1) + 1;
@@ -971,6 +1073,8 @@ function* decide(now, book) {
     if (move) return turnPage(book, now.rows, base, move), move;
   }
   const options = yield* consider(now);
+  for (const o of options) o.score = appeal(o.facts) + o.plan;
+  if (g.bot.ahead) yield* thinkAhead(now, options);
   return options.length ? choose(options) : null;
 }
 // The pieces the bot has seen so far; when a bag has one left, it knows which one is coming.
@@ -992,7 +1096,7 @@ function searchFor(budget) {
   b.search ||= decide({
     rows: boardBits(), dirty: g.board.slice(0, BOT_ROWS).map(row => row.includes('garbage') ? 1 : 0),
     type: p.type, x: p.x, y: p.y, r: p.r, hold: g.hold, queue: g.queue.slice(0, 5), b2b: g.b2b, combo: g.combo, incoming: incomingLines(), sure: lastOfBag(b),
-  }, b.book ||= {});
+  }, b.book);
   const until = performance.now() + budget;
   do {
     const { value, done } = b.search.next();
@@ -1005,6 +1109,7 @@ function searchFor(budget) {
 function stepBot(dt) {
   const b = g.bot, p = g.piece;
   g.time += dt;
+  arrive();
   if (!p) return;
   b.wait -= dt;
   if (!b.keys) {
@@ -1034,6 +1139,122 @@ function botKeys() {
   while (keys.at(-1) === 'down') keys.pop(); // the hard drop covers these
   if (choice.held) keys.unshift('hold');
   return keys;
+}
+
+// ---------- Replay files ----------
+/* TETR.IO replays hold a seed and key presses, and the game is played again from those. Handling
+   and gravity here are not timed exactly like TETR.IO's, so the file does not hold the player's own
+   key presses: it holds presses that put every piece in the same place at the same moment. Gravity
+   is off in the file, so nothing moves in between. The rules it lists are the ones used here. */
+const KEY_NAMES_TTRM = { left: 'moveLeft', right: 'moveRight', cw: 'rotateCW', ccw: 'rotateCCW', r180: 'rotate180', down: 'softDrop', hold: 'hold', drop: 'hardDrop' };
+const cellsAt = ({ type, x, y, r }) => MASKS[type][r][x + 2].map(([w, bits]) => [y - w, bits]).join();
+function keysFor(entry) {
+  const goal = cellsAt(entry), start = [entry.type === 'O' ? 4 : 3, VISIBLE + 2, 0];
+  const spots = reach(entry.rows, entry.type, ...start).filter(spot => cellsAt({ ...spot, type: entry.type }) === goal);
+  let spot = spots.find(({ spin }) => spin === entry.spin) || spots[0];
+  const keys = [];
+  for (; spot?.from; spot = spot.from) keys.unshift(spot.key);
+  while (keys.at(-1) === 'down') keys.pop(); // the hard drop covers these
+  if (entry.held) keys.unshift('hold');
+  return keys;
+}
+function keyEvents(log) {
+  const events = [];
+  const add = (type, at, key) => events.push({ frame: Math.floor(at / 100), type, data: { key: KEY_NAMES_TTRM[key], subframe: at % 100 / 100 } });
+  let from = 0;
+  for (const entry of log) {
+    const keys = keysFor(entry), gap = Math.max(2, Math.min(100, Math.floor((entry.at - from) / (keys.length + 1))));
+    keys.forEach((key, i) => {
+      let at = Math.max(from, entry.at - gap * (keys.length - i));
+      // A soft drop falls one row between its press and release, which have to share a frame.
+      if (key === 'down' && at % 100 === 99) at--;
+      add('keydown', at, key);
+      add('keyup', key === 'down' ? at + 1 : at, key);
+    });
+    add('keydown', entry.at, 'drop');
+    add('keyup', entry.at, 'drop');
+    from = entry.at;
+  }
+  return events;
+}
+function countsOf(game) {
+  const { log } = game, sum = key => log.reduce((n, e) => n + e[key], 0), clears = {};
+  const sizes = ['single', 'double', 'triple', 'quad'];
+  for (const kind of ['', 'minitspin', 'tspin']) for (const size of sizes) clears[`${kind}${size}s`] = 0;
+  Object.assign(clears, { pentas: 0, realtspins: 0, minitspins: 0, tspinpentas: 0, allclear: log.filter(e => e.allClear).length });
+  for (const { spin, lines } of log) {
+    if (lines) clears[`${['', 'minitspin', 'tspin'][spin]}${sizes[lines - 1]}s`]++;
+    else if (spin) clears[['', 'minitspins', 'realtspins'][spin]]++;
+  }
+  const most = key => Math.max(0, ...log.map(e => e[key] + 1)), sent = sum('sent');
+  return {
+    lines: sum('lines'), level_lines: 0, level_lines_needed: 1, inputs: 0, holds: log.filter(e => e.held).length,
+    score: game.score, zenlevel: 1, zenprogress: 0, level: 1, combo: 0, topcombo: most('combo'), combopower: 0, btb: 0, topbtb: most('b2b'), btbpower: 0,
+    tspins: log.filter(e => e.spin).length, piecesplaced: log.length, clears,
+    garbage: { sent, sent_nomult: sent, maxspike: 0, maxspike_nomult: 0, received: game.received.reduce((n, e) => n + e.lines, 0), attack: sum('attack'), cleared: sum('dug') },
+    kills: 0, finesse: { combo: 0, faults: 0, perfectpieces: 0 },
+    zenith: { altitude: 0, rank: 1, peakrank: 1, avgrankpts: 0, floor: 0, targetingfactor: 3, targetinggrace: 0, totalbonus: 0, revives: 0, revivesTotal: 0, revivesMaxOfBoth: 0, speedrun: false, speedrun_seen: false, splits: Array(9).fill(0), toys_built: 0 },
+  };
+}
+function replayOf(game, day) {
+  const league = game.mode === 'league', sides = game.rival ? [game, game.rival] : [game], frames = frameNow(game) + 1;
+  const spins = league ? 'all-mini+' : { all: 'all', mini: 'all-mini+', t: 'T-spins' }[cfg.spins];
+  const people = sides.map((side, i) => {
+    const username = side.bot ? `bot-${side.bot.rank.toLowerCase().replace('+', 'plus').replace('-', 'minus')}` : 'player';
+    const id = String(i + 1).padStart(24, '0'), gameid = i + 1, won = i ? !game.won : game.won;
+    // One row per press, 20 presses' worth a second: the slowest soft drop that moves whole rows.
+    const handling = { arr: +(cfg.arr * .06).toFixed(1), das: +(cfg.das * .06).toFixed(1), dcd: 0, sdf: 20, safelock: false, cancel: false, may20g: false, irs: 'off', ihs: 'off' };
+    const options = {
+      version: 19, seed: game.bags.seed, seed_random: false, gameid, username, handling,
+      g: 0, gincrease: 0, gmargin: 0, countdown: true, countdown_count: 3, countdown_interval: 1000, precountdown: 0, prestart: 0,
+      mission: league ? 'LEAGUE' : game.mode.toUpperCase(), slot_counter1: 'stopwatch', slot_counter2: 'attack', slot_counter3: 'pieces', slot_counter5: 'vs', slot_bar1: 'impending',
+      display_username: true, hasgarbage: league, garbagespeed: GARBAGE_TRAVEL, garbagecap: GARBAGE_CAP, garbagecapincrease: 0, garbagecapmax: 40, garbagemultiplier: 1,
+      garbagemargin: 10800, garbageincrease: .008, garbageholesize: 1, garbagespecialbonus: false, messiness_change: 1, messiness_inner: 0, messiness_nosame: false, messiness_timeout: 0,
+      openerphase: 0, passthrough: 'zero', roundmode: 'down', spinbonuses: spins, combotable: 'multiplier', kickset: 'SRS+', bagtype: '7-bag', allow180: true, nextcount: 5,
+      b2bchaining: false, b2bcharging: true, b2bcharge_at: SURGE_AT, b2bcharge_base: SURGE_AT - 1,
+      allclears: true, allclear_garbage: ALL_CLEAR, allclear_b2b: league ? ALL_CLEAR_B2B : 0, allclear_b2b_sends: true, allclear_b2b_dupes: false, nolockout: true, noextrawidth: true, clutch: true,
+    };
+    const stats = countsOf(side), seconds = side.time / 1000 || 1;
+    const rates = { apm: stats.garbage.attack / seconds * 60, pps: side.pieces / seconds, vsscore: (stats.garbage.attack + side.dug) / seconds * 100 };
+    const state = (board, bag, held, playing) => ({
+      board, bag, hold: { piece: held, locked: false }, g: 0,
+      controlling: { lShift: { held: false, arr: 0, das: 0, dir: -1 }, rShift: { held: false, arr: 0, das: 0, dir: 1 }, lastshift: -1, inputSoftdrop: false },
+      falling: { type: 'i', x: 0, y: 0, r: 0, hy: 0, irs: 0, kick: 0, keys: 0, flags: 0, safelock: 0, locking: 0, lockresets: 0, rotresets: 0, skip: [] }, handling, playing,
+    });
+    const low = type => type && type.toLowerCase();
+    const other = sides[1 - i] ? 2 - i : 99; // survival's attacks come from nobody in particular
+    let id_ = 0;
+    const ige = (frame, type, data) => ({ frame, type: 'ige', data: { id: id_++, frame, type, data } });
+    const attacks = side.received.flatMap(({ lines, frame, seen }, n) => {
+      const data = { type: 'garbage', amt: lines, gameid: other, frame, cid: n + 1, iid: n + 1, ackiid: seen, x: 0, y: 0, size: 1 };
+      return [ige(frame, 'interaction', data), ige(frame, 'interaction_confirm', data)];
+    });
+    const keys = keyEvents(side.log);
+    stats.inputs = keys.length / 2;
+    const reason = won ? league ? 'winner' : 'clear' : 'topout';
+    const events = [
+      { frame: 0, type: 'start', data: {} },
+      { frame: 0, type: 'full', data: { game: state(Array.from({ length: ROWS }, emptyRow), game.bags[0].map(low), null, true), stats: countsOf({ log: [], received: [], score: 0 }), diyusi: 0 } },
+      ...sides[1 - i] ? [ige(0, 'target', { targets: [other] }), ige(0, 'allow_targeting', { value: false })] : [],
+      // Within a frame, attacks arrive before keys are pressed.
+      ...[...attacks, ...keys].sort((a, b) => a.frame - b.frame),
+      { frame: frames, type: 'end', data: {
+        successful: won, gameoverreason: reason, options, aggregatestats: rates, stats: { ...stats, finaltime: side.time }, diyusi: 0,
+        game: state(side.board.map(row => row.map(c => c === 'garbage' ? 'gb' : low(c))).reverse(), side.queue.map(low), low(side.hold), false),
+      } },
+    ];
+    const who = { id, username, active: true, naturalorder: i, shadows: [], shadowedBy: [null, null] };
+    const totals = { ...rates, garbagesent: stats.garbage.sent, garbagereceived: stats.garbage.received, kills: sides[1] && won ? 1 : 0, altitude: 0, rank: 1, targetingfactor: 3, targetinggrace: 0, btb: 0, revives: 0 };
+    return {
+      user: { id, username, avatar_revision: null, banner_revision: null, flags: 0, country: null },
+      board: { ...who, wins: won ? 1 : 0, stats: { ...totals, escapeartist: null, blockrationing_app: null, blockrationing_final: null } },
+      round: { ...who, alive: won, lifetime: Math.round(side.time), stats: totals, replay: { frames, events, options, results: { aggregatestats: rates, stats: { ...stats, finaltime: side.time }, gameoverreason: reason } } },
+    };
+  });
+  return {
+    id: `page-${game.bags.seed.toString(16)}`, gamemode: league ? 'league' : 'custom', ts: day, version: 1,
+    users: people.map(p => p.user), replay: { leaderboard: people.map(p => p.board), rounds: [people.map(p => p.round)] },
+  };
 }
 
 // ---------- Input ----------
@@ -1107,6 +1328,12 @@ for (const b of document.querySelectorAll('#touch button')) {
 const $ = id => document.getElementById(id);
 const overlay = $('overlay'), dialog = $('settings'), playBtn = $('play');
 
+function showLeagueChoices() {
+  $('leagueTypes').hidden = phase === 'paused' || cfg.mode !== 'league';
+  $('ranks').hidden = $('leagueTypes').hidden || cfg.leagueType !== 'versus';
+  const [apm, pps, vs] = RANK_AVERAGES[cfg.botRank];
+  $('rankText').textContent = `Average ${cfg.botRank}: ${apm} APM, ${pps.toFixed(1)} PPS, ${vs} VS`;
+}
 function showMenu(title, text, playLabel) {
   $('menuTitle').textContent = title;
   $('menuText').textContent = text;
@@ -1114,7 +1341,8 @@ function showMenu(title, text, playLabel) {
   playBtn.textContent = playLabel;
   $('restart').hidden = $('quit').hidden = phase !== 'paused';
   $('modes').hidden = $('home').hidden = phase === 'paused';
-  $('leagueTypes').hidden = phase === 'paused' || cfg.mode !== 'league';
+  showLeagueChoices();
+  $('saveReplay').hidden = phase !== 'over';
   overlay.hidden = false;
 }
 function hideMenu() {
@@ -1130,6 +1358,7 @@ function pause() {
 function endGame(finished) {
   if (g.bot) { g.lost = true; return; } // the player's next step ends the match
   phase = 'over';
+  g.won = finished;
   releaseAll();
   const { mode, score, time, lines } = g;
   let text, isBest = false;
@@ -1164,13 +1393,28 @@ $('quit').onclick = () => { phase = 'menu'; g = null; resize(); showMenu('Tetris
 for (const radio of document.querySelectorAll('[name=mode]')) {
   radio.onchange = () => {
     cfg.mode = radio.value;
-    $('leagueTypes').hidden = cfg.mode !== 'league';
+    showLeagueChoices();
     saveCfg();
   };
 }
 for (const radio of document.querySelectorAll('[name=leagueType]')) {
-  radio.onchange = () => { cfg.leagueType = radio.value; saveCfg(); };
+  radio.onchange = () => { cfg.leagueType = radio.value; showLeagueChoices(); saveCfg(); };
 }
+if (!RANKS[cfg.botRank]) cfg.botRank = DEFAULTS.botRank;
+$('ranks').lastChild.append(...Object.keys(RANKS).map(rank => {
+  const label = document.createElement('label');
+  label.innerHTML = `<input type="radio" name="botRank" value="${rank}"><span>${rank}</span>`;
+  label.firstChild.checked = rank === cfg.botRank;
+  label.firstChild.onchange = () => { cfg.botRank = rank; showLeagueChoices(); saveCfg(); };
+  return label;
+}));
+$('saveReplay').onclick = () => {
+  const link = document.createElement('a'), day = new Date().toISOString();
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(replayOf(g, day))], { type: 'application/json' }));
+  link.download = `${g.mode}-${day.slice(0, 19).replace(/[T:]/g, '-')}.ttrm`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+};
 
 // ---------- Settings dialog ----------
 const KEY_NAMES = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', ShiftLeft: 'L Shift', ShiftRight: 'R Shift', ControlLeft: 'L Ctrl', ControlRight: 'R Ctrl', Escape: 'Esc' };
@@ -1201,7 +1445,7 @@ function buildSettings() {
   buildBinds();
   document.querySelector(`[name=mode][value=${cfg.mode}]`).checked = true;
   document.querySelector(`[name=leagueType][value=${cfg.leagueType}]`).checked = true;
-  $('leagueTypes').hidden = phase === 'paused' || cfg.mode !== 'league';
+  showLeagueChoices();
 }
 function buildBinds() {
   $('binds').replaceChildren(...Object.entries(ACTION_NAMES).map(([act, name]) => {
@@ -1241,7 +1485,7 @@ dialog.addEventListener('close', () => { listening = null; });
 $('openSettings').onclick = () => { buildSettings(); dialog.showModal(); };
 $('closeSettings').onclick = () => dialog.close();
 $('resetSettings').onclick = () => {
-  cfg = { ...structuredClone(DEFAULTS), mode: cfg.mode, leagueType: cfg.leagueType };
+  cfg = { ...structuredClone(DEFAULTS), mode: cfg.mode, leagueType: cfg.leagueType, botRank: cfg.botRank };
   listening = null;
   saveCfg();
   buildSettings();
@@ -1381,7 +1625,7 @@ function draw() {
     let y = 0;
     for (const a of g.incoming) {
       const from = Math.min(y, VISIBLE), to = Math.min(y += a.lines, VISIBLE);
-      ctx.fillStyle = a.landsAt <= g.time ? '#ff4b4b' : '#8c3a3e';
+      ctx.fillStyle = a.lands <= frameNow() ? '#ff4b4b' : '#8c3a3e';
       ctx.fillRect((BX - .42) * C, (TOP + VISIBLE - to) * C + 1, .28 * C, (to - from) * C - 2);
     }
   }
@@ -1425,12 +1669,13 @@ function drawBot(foe) {
   let y = 0;
   for (const a of foe.incoming) {
     const from = Math.min(y, VISIBLE), to = Math.min(y += a.lines, VISIBLE);
-    ctx.fillStyle = a.landsAt <= foe.time ? '#ff4b4b' : '#8c3a3e';
+    ctx.fillStyle = a.lands <= frameNow(foe) ? '#ff4b4b' : '#8c3a3e';
     ctx.fillRect(left - .32 * C, floor - to * s + 1, .2 * C, (to - from) * s - 2);
   }
   const size = .65, x = left / C, line = top / C - 2.4 * s / C - .3; // clear of a piece above the well
-  text('SS-style bot', x, line - size * 1.3, .74, '#eceef2', true);
-  numberText(`${(foe.attack / Math.max(1, foe.time) * 60000).toFixed(0)} attack/min`, x, line, size, '#a0a6b4');
+  text(`${foe.bot.rank} bot`, x, line - size * 1.3, .74, '#eceef2', true);
+  const per = (n, time) => (n / Math.max(1, foe.time) * time).toFixed(0);
+  numberText(`${per(foe.attack, 60000)} APM  ${per(foe.attack + foe.dug, 100000)} VS`, x, line, size, '#a0a6b4');
 }
 // Lightens a piece color enough to read as text on the dark page.
 const tint = hex => `color-mix(in srgb, ${hex} 65%, white)`;

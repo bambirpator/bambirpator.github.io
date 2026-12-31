@@ -1,0 +1,10 @@
+// Plays equal bots against each other at every rank and prints their averages next to TETR.IO's (the Ref values).
+// Usage: node ranks.js tetris.html [seconds] ['{"SS":{"heat":0.3}}' to try other settings]
+const {chromium}=require('playwright');const secs=+process.argv[3]||60,over=JSON.parse(process.argv[4]||'{}');(async()=>{const b=await chromium.launch();const names=['A-','A','A+','S-','S','S+','SS','U'].filter(n=>!Object.keys(over).length||over[n]);
+const W=4,tot={};const end=Date.now()+secs*1000;let turn=0;
+await Promise.all([...Array(W)].map(async()=>{const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));await p.goto('file://'+require('path').resolve(process.argv[2]));await p.evaluate(over=>{for(const k in over)Object.assign(RANKS[k],over[k])},over);
+while(Date.now()<end){const rank=names[turn++%names.length];const r=await p.evaluate(rank=>{window.requestAnimationFrame=()=>0;cfg.volume=0;cfg.mode='league';cfg.leagueType='versus';cfg.botRank=rank;newGame();phase='playing';const A=g,B=g.rival;A.bot=botOf(rank);A.piece=null;g=A;spawn(nextType());g=B;spawn(nextType());
+while(!A.lost&&!B.lost&&A.time<240000)for(const x of [A,B]){g=x;searchFor(Infinity);stepBot(1);if(x.lost)break}
+const top=l=>l.reduce((s,e)=>s+e.rows.findLastIndex(Boolean)+1,0);return {t:A.time*2,atk:A.attack+B.attack,dug:A.dug+B.dug,n:A.pieces+B.pieces,top:top(A.log)+top(B.log),g:1,ref:RANK_AVERAGES[rank]}},rank);
+const o=tot[rank]??={t:0,atk:0,dug:0,n:0,top:0,g:0};for(const k of ['t','atk','dug','n','top','g'])o[k]+=r[k];o.ref=r.ref}}));
+await b.close();const out={};for(const n of names){const o=tot[n];if(o)out[n]={games:o.g,secs:Math.round(o.t/2000/o.g),PPS:+(o.n/o.t*1000).toFixed(2),ppsRef:o.ref[1],APM:+(o.atk/o.t*60000).toFixed(1),apmRef:o.ref[0],VS:+((o.atk+o.dug)/o.t*1e5).toFixed(0),vsRef:o.ref[2],APP:+(o.atk/o.n).toFixed(3),appRef:+(o.ref[0]/60/o.ref[1]).toFixed(3),dugPer100:+(100*o.dug/o.n).toFixed(1),dugRef:+((o.ref[2]/100-o.ref[0]/60)/o.ref[1]*100).toFixed(1),top:+(o.top/o.n).toFixed(1)}}for(const n in out)console.log(n.padEnd(3),JSON.stringify(over[n]||{}),Object.entries(out[n]).map(x=>x.join(" ")).join("  "))})()
