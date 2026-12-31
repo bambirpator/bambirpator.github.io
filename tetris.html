@@ -41,21 +41,21 @@
   #home { justify-self: center; color: var(--muted); }
   #home:hover { color: var(--text); }
   fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
-  #modes, #leagueTypes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  #modes, #leagueTypes, #leagueLengths { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   #ranks > div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   @media (max-height: 740px) {
     #menu { gap: 7px; padding: 14px; line-height: 1.25; }
     #menu button.primary { padding: 9px; }
     #menu button { padding: 6px; }
-    #menu :is(#modes, #leagueTypes, #ranks) span { padding: 5px; }
+    #menu :is(#modes, #leagueTypes, #leagueLengths, #ranks) span { padding: 5px; }
   }
   #ranks p { margin: 0 0 6px; color: var(--muted); font-size: 14px; }
-  :is(#modes, #leagueTypes, #ranks) label { position: relative; cursor: pointer; }
+  :is(#modes, #leagueTypes, #leagueLengths, #ranks) label { position: relative; cursor: pointer; }
   #modes .wide { grid-column: 1 / -1; }
-  :is(#modes, #leagueTypes, #ranks) input { position: absolute; opacity: 0; inset: 0; }
-  :is(#modes, #leagueTypes, #ranks) span { display: block; padding: 8px; text-align: center; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); }
-  :is(#modes, #leagueTypes, #ranks) input:checked + span { border-color: var(--accent); color: var(--text); }
-  :is(#modes, #leagueTypes, #ranks) input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+  :is(#modes, #leagueTypes, #leagueLengths, #ranks) input { position: absolute; opacity: 0; inset: 0; }
+  :is(#modes, #leagueTypes, #leagueLengths, #ranks) span { display: block; padding: 8px; text-align: center; border: 1px solid var(--line); border-radius: 4px; color: var(--muted); }
+  :is(#modes, #leagueTypes, #leagueLengths, #ranks) input:checked + span { border-color: var(--accent); color: var(--text); }
+  :is(#modes, #leagueTypes, #leagueLengths, #ranks) input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   dialog {
     width: min(560px, 94vw); max-height: 90dvh; padding: 0; color: var(--text);
@@ -104,6 +104,10 @@
         <fieldset id="leagueTypes" aria-label="League type">
           <label><input type="radio" name="leagueType" value="versus"><span>Versus bot</span></label>
           <label><input type="radio" name="leagueType" value="survival"><span>Survival</span></label>
+        </fieldset>
+        <fieldset id="leagueLengths" aria-label="Match length">
+          <label><input type="radio" name="leagueLength" value="single"><span>Single game</span></label>
+          <label><input type="radio" name="leagueLength" value="match"><span id="matchText"></span></label>
         </fieldset>
         <fieldset id="ranks" aria-label="Bot rank"><p id="rankText"></p><div></div></fieldset>
         <button id="saveReplay" hidden>Download replay (.ttrm)</button>
@@ -182,7 +186,7 @@ const SDF_INF = 41;
 const DEFAULTS = {
   das: 133, arr: 10, sdf: 20, dcd: 0,
   spins: 'all', lockDelay: 500, startLevel: 1, garbage: 30, next: 5, ghost: 35, volume: 30, mode: 'marathon',
-  leagueType: 'versus', botRank: 'SS',
+  leagueType: 'versus', leagueLength: 'single', botRank: 'SS',
   keys: {
     left: ['ArrowLeft', ''], right: ['ArrowRight', ''], soft: ['ArrowDown', ''], hard: ['Space', ''],
     cw: ['ArrowUp', 'KeyX'], ccw: ['KeyZ', ''], r180: ['KeyA', ''], hold: ['KeyC', 'ShiftLeft'],
@@ -322,7 +326,7 @@ function clearAttack(spin, n, b2b = g.b2b, combo = g.combo) {
 }
 
 // ---------- Game state ----------
-let phase = 'menu'; // menu | ready | playing | paused | over
+let phase = 'menu'; // menu | ready | playing | paused | between (rounds of a match) | over
 let g = null;
 let readyLeft = 0;
 const input = { left: false, right: false, soft: false, dir: null, charge: { left: 0, right: 0 }, arrAcc: 0, dcd: 0 };
@@ -335,18 +339,25 @@ function createGame(bags) {
     piece: null, time: 0, score: 0, lines: 0, pieces: 0, combo: -1, b2b: -1,
     startLevel: cfg.mode === 'marathon' ? cfg.startLevel : 1, action: null,
     garbageRate: cfg.garbage, incoming: [], raid: 0, raidAt: Infinity, attack: 0, dug: 0,
-    bags, bagsUsed: 0, rival: null, bot: null,
+    bags, bagsUsed: 0, rival: null, bot: null, match: null, over: false,
     coming: [], attacks: 0, hole: null, holeRandom: randomFrom(bags.seed), log: [], received: [],
   };
 }
+// Rounds a Tetra League match goes to at each rank
+const winsNeeded = rank => ({ A: 3, S: 5, U: 7 })[rank[0]];
+const versus = () => cfg.mode === 'league' && cfg.leagueType === 'versus';
 function newGame() {
+  startGame(versus() && cfg.leagueLength === 'match' ? { rank: cfg.botRank, target: winsNeeded(cfg.botRank), wins: [0, 0], rounds: [] } : null);
+}
+function startGame(match) {
   const bags = [];
   bags.seed = 1 + Math.floor(Math.random() * 2147483645);
   bags.random = randomFrom(bags.seed);
   g = createGame(bags);
-  if (g.mode === 'league' && cfg.leagueType === 'versus') {
+  g.match = match;
+  if (versus()) {
     const foe = createGame(bags); // both sides get the same pieces, as in Tetra League
-    foe.bot = botOf(cfg.botRank);
+    foe.bot = botOf(match ? match.rank : cfg.botRank);
     foe.rival = g;
     g.rival = foe;
     asBot(refill);
@@ -557,13 +568,17 @@ function advance() {
   const now = performance.now();
   let dt = Math.min(now - last, 250);
   last = now;
-  for (; dt > 0 && (phase === 'playing' || phase === 'ready'); dt--) step(Math.min(dt, 1));
+  for (; dt > 0 && (phase === 'playing' || phase === 'ready' || phase === 'between'); dt--) step(Math.min(dt, 1));
 }
 function step(dt) {
   const dir = input.dir;
   for (const d of ['left', 'right']) if (input[d]) input.charge[d] += dt;
   if (phase === 'ready') {
     if ((readyLeft -= dt) <= 0) go();
+    return;
+  }
+  if (phase === 'between') {
+    if ((readyLeft -= dt) <= 0) startGame(g.match);
     return;
   }
   g.time += dt;
@@ -1258,10 +1273,11 @@ function countsOf(game) {
     zenith: { altitude: 0, rank: 1, peakrank: 1, avgrankpts: 0, floor: 0, targetingfactor: 3, targetinggrace: 0, totalbonus: 0, revives: 0, revivesTotal: 0, revivesMaxOfBoth: 0, speedrun: false, speedrun_seen: false, splits: Array(9).fill(0), toys_built: 0 },
   };
 }
-function replayOf(game, day) {
+// What each side's replay of one game holds
+function sidesOf(game) {
   const league = game.mode === 'league', sides = game.rival ? [game, game.rival] : [game], frames = frameNow(game) + 1;
   const spins = league ? 'all-mini+' : { all: 'all+', mini: 'all-mini+', t: 'T-spins' }[cfg.spins];
-  const people = sides.map((side, i) => {
+  return sides.map((side, i) => {
     const username = side.bot ? `bot-${side.bot.rank.toLowerCase().replace('+', 'plus').replace('-', 'minus')}` : 'player';
     const id = String(i + 1).padStart(24, '0'), gameid = i + 1, won = i ? !game.won : game.won;
     // One row per press, 20 presses' worth a second: the slowest soft drop that moves whole rows.
@@ -1309,20 +1325,30 @@ function replayOf(game, day) {
     const totals = { ...rates, garbagesent: stats.garbage.sent, garbagereceived: stats.garbage.received, kills: sides[1] && won ? 1 : 0, altitude: 0, rank: 1, targetingfactor: 3, targetinggrace: 0, btb: 0, revives: 0 };
     return {
       user: { id, username, avatar_revision: null, banner_revision: null, flags: 0, country: null },
-      board: { ...who, wins: won ? 1 : 0, stats: { ...totals, escapeartist: null, blockrationing_app: null, blockrationing_final: null } },
       round: { ...who, alive: won, lifetime: Math.round(side.time), stats: totals, replay: { frames, events, options, results: { aggregatestats: rates, stats: { ...stats, finaltime: side.time }, gameoverreason: reason } } },
     };
   });
+}
+function replayOf(game, day) {
+  const rounds = (game.match ? game.match.rounds : [game]).map(sidesOf);
+  // A match's rates count its rounds as one long game, as TETR.IO does.
+  const leaderboard = rounds[0].map(({ round: { alive, lifetime, stats, replay, ...who } }, i) => {
+    const played = rounds.map(sides => sides[i].round), sum = of => played.reduce((n, r) => n + of(r), 0);
+    const time = sum(r => r.lifetime) || 1, totals = {};
+    for (const key of ['apm', 'pps', 'vsscore']) totals[key] = sum(r => r.stats[key] * r.lifetime) / time;
+    for (const key of ['garbagesent', 'garbagereceived', 'kills']) totals[key] = sum(r => r.stats[key]);
+    return { ...who, wins: sum(r => +r.alive), stats: { ...stats, ...totals, escapeartist: null, blockrationing_app: null, blockrationing_final: null } };
+  });
   return {
-    id: `page-${game.bags.seed.toString(16)}`, gamemode: league ? 'league' : 'custom', ts: day, version: 1,
-    users: people.map(p => p.user), replay: { leaderboard: people.map(p => p.board), rounds: [people.map(p => p.round)] },
+    id: `page-${rounds[0][0].round.replay.options.seed.toString(16)}`, gamemode: game.mode === 'league' ? 'league' : 'custom', ts: day, version: 1,
+    users: rounds[0].map(p => p.user), replay: { leaderboard, rounds: rounds.map(sides => sides.map(p => p.round)) },
   };
 }
 
 // ---------- Input ----------
 function press(act) {
-  if (act === 'pause') return phase === 'paused' ? begin(900) : pause();
-  if (act === 'restart') { if (phase !== 'menu') newGame(); return; }
+  if (act === 'pause') return phase === 'paused' ? resume() : pause();
+  if (act === 'restart') { if (phase === 'over' || phase !== 'menu' && !g.match) newGame(); return; } // a stray key can't throw away a match
   if (phase !== 'playing' && phase !== 'ready') return;
   advance();
   if (act === 'left' || act === 'right') {
@@ -1393,6 +1419,8 @@ const overlay = $('overlay'), dialog = $('settings'), playBtn = $('play');
 function showLeagueChoices() {
   $('leagueTypes').hidden = phase === 'paused' || cfg.mode !== 'league';
   $('ranks').hidden = $('leagueTypes').hidden || cfg.leagueType !== 'versus';
+  $('leagueLengths').hidden = $('ranks').hidden;
+  $('matchText').textContent = `First to ${winsNeeded(cfg.botRank)}`;
   const [apm, pps, vs] = RANK_AVERAGES[cfg.botRank];
   $('rankText').textContent = `Average ${cfg.botRank}: ${apm} APM, ${pps.toFixed(1)} PPS, ${vs} VS`;
 }
@@ -1402,6 +1430,7 @@ function showMenu(title, text, playLabel) {
   $('menuText').hidden = !text;
   playBtn.textContent = playLabel;
   $('restart').hidden = $('quit').hidden = phase !== 'paused';
+  $('restart').textContent = g?.match ? 'Restart match' : 'Restart';
   $('modes').hidden = $('home').hidden = phase === 'paused';
   showLeagueChoices();
   $('saveReplay').hidden = phase !== 'over';
@@ -1412,16 +1441,31 @@ function hideMenu() {
   document.activeElement.blur();
 }
 function pause() {
-  if (phase !== 'playing' && phase !== 'ready') return;
+  if (phase !== 'playing' && phase !== 'ready' && phase !== 'between') return;
   phase = 'paused';
   releaseAll();
   showMenu('Paused', '', 'Resume');
 }
+function resume() {
+  if (g.over) startGame(g.match); // paused between rounds
+  else begin(900);
+}
 function endGame(finished) {
   if (g.bot) { g.lost = true; return; } // the player's next step ends the match
-  phase = 'over';
+  g.over = true;
   g.won = finished;
   releaseAll();
+  const { match } = g;
+  if (match) {
+    match.wins[finished ? 0 : 1]++;
+    match.rounds.push(g);
+    if (Math.max(...match.wins) < match.target) {
+      phase = 'between';
+      readyLeft = 3000;
+      return;
+    }
+  }
+  phase = 'over';
   const { mode, score, time, lines } = g;
   let text, isBest = false;
   if (mode === 'sprint') {
@@ -1429,9 +1473,12 @@ function endGame(finished) {
     text = finished ? `Time ${clock(time)}` : `${lines} of 40 lines`;
     if (bests.sprint) text += `\nBest ${clock(bests.sprint)}`;
   } else if (g.rival) {
-    const rate = (n, by = 60000) => (time ? n / time * by : 0);
-    const line = (name, of) => `\n${name} ${of(g)} (bot ${of(g.rival)})`;
-    text = `Time ${clock(time)}` + line('Lines sent', x => x.attack) + line('Attack/min', x => rate(x.attack).toFixed(1))
+    const games = match ? match.rounds : [g];
+    const total = (side, key) => side.reduce((n, x) => n + x[key], 0), played = total(games, 'time');
+    const [mine, theirs] = [games, games.map(x => x.rival)].map(side => ({ attack: total(side, 'attack'), dug: total(side, 'dug'), pieces: total(side, 'pieces') }));
+    const rate = (n, by = 60000) => (played ? n / played * by : 0);
+    const line = (name, of) => `\n${name} ${of(mine)} (bot ${of(theirs)})`;
+    text = (match ? `Score ${match.wins.join(' – ')}, first to ${match.target}\n` : '') + `Time ${clock(played)}` + line('Lines sent', x => x.attack) + line('Attack/min', x => rate(x.attack).toFixed(1))
       + line('Pieces/s', x => rate(x.pieces, 1000).toFixed(2)) + line('VS score', x => rate(x.attack + x.dug, 100000).toFixed(1));
   } else if (mode === 'league') {
     text = `Survived ${clock(time)}`;
@@ -1447,9 +1494,9 @@ function endGame(finished) {
     text = `Score ${score.toLocaleString()}\nBest ${(bests[mode] || 0).toLocaleString()}`;
   }
   writeStore('tetris.bests', bests);
-  showMenu(g.rival ? finished ? 'You won' : 'You lost' : isBest ? 'New best' : finished ? 'Finished' : 'Game over', text, 'Play again');
+  showMenu(g.rival ? (finished ? 'You won' : 'You lost') + (match ? ' the match' : '') : isBest ? 'New best' : finished ? 'Finished' : 'Game over', text, 'Play again');
 }
-playBtn.onclick = () => phase === 'paused' ? begin(900) : newGame();
+playBtn.onclick = () => phase === 'paused' ? resume() : newGame();
 $('restart').onclick = newGame;
 $('quit').onclick = () => { phase = 'menu'; g = null; resize(); showMenu('Tetris', '', 'Play'); };
 for (const radio of document.querySelectorAll('[name=mode]')) {
@@ -1458,6 +1505,9 @@ for (const radio of document.querySelectorAll('[name=mode]')) {
     showLeagueChoices();
     saveCfg();
   };
+}
+for (const radio of document.querySelectorAll('[name=leagueLength]')) {
+  radio.onchange = () => { cfg.leagueLength = radio.value; saveCfg(); };
 }
 for (const radio of document.querySelectorAll('[name=leagueType]')) {
   radio.onchange = () => { cfg.leagueType = radio.value; showLeagueChoices(); saveCfg(); };
@@ -1507,6 +1557,7 @@ function buildSettings() {
   buildBinds();
   document.querySelector(`[name=mode][value=${cfg.mode}]`).checked = true;
   document.querySelector(`[name=leagueType][value=${cfg.leagueType}]`).checked = true;
+  document.querySelector(`[name=leagueLength][value=${cfg.leagueLength}]`).checked = true;
   showLeagueChoices();
 }
 function buildBinds() {
@@ -1547,7 +1598,7 @@ dialog.addEventListener('close', () => { listening = null; });
 $('openSettings').onclick = () => { buildSettings(); dialog.showModal(); };
 $('closeSettings').onclick = () => dialog.close();
 $('resetSettings').onclick = () => {
-  cfg = { ...structuredClone(DEFAULTS), mode: cfg.mode, leagueType: cfg.leagueType, botRank: cfg.botRank };
+  cfg = { ...structuredClone(DEFAULTS), mode: cfg.mode, leagueType: cfg.leagueType, leagueLength: cfg.leagueLength, botRank: cfg.botRank };
   listening = null;
   saveCfg();
   buildSettings();
@@ -1660,7 +1711,7 @@ function draw() {
   const p = g.piece;
   if (p) {
     const cells = SHAPES[p.type][p.r];
-    if (cfg.ghost && phase !== 'over') {
+    if (cfg.ghost && !g.over) {
       let drop = 0;
       while (fits(p, 0, drop - 1)) drop--;
       ctx.globalAlpha = cfg.ghost / 100;
@@ -1713,6 +1764,18 @@ function draw() {
     numberText(String(value), .3, y + .85, String(value).length > 8 ? .75 : .9, '#eceef2');
   });
   if (g.rival) drawBot(g.rival);
+  if (g.match) {
+    text(`First to ${g.match.target}`, .3, .9, .6, '#a0a6b4');
+    text(g.match.wins.join(' – '), .3, 2, 1, '#eceef2', true);
+  }
+  if (g.match && g.over && phase !== 'over') {
+    ctx.fillStyle = 'rgb(20 22 27 / .88)';
+    ctx.fillRect(BX * C, (TOP + 6.6) * C, COLS * C, 4.6 * C);
+    ctx.textAlign = 'center';
+    text(g.won ? 'You won the round' : 'You lost the round', BX + COLS / 2, TOP + 8.2, .95, '#eceef2', true);
+    text(`You ${g.match.wins.join(' – ')} ${g.match.rank} bot`, BX + COLS / 2, TOP + 10, .95, '#eceef2');
+    ctx.textAlign = 'left';
+  }
   if (phase === 'ready') {
     ctx.textAlign = 'center';
     text('Ready', BX + COLS / 2, TOP + 9, 1.6, '#eceef2', true);
