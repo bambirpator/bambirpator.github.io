@@ -1,0 +1,42 @@
+# Every setting for the project. Copy it and pass --config to keep several versions.
+
+[player]
+username = "yasified__"        # whose style to learn; any TETR.IO username works
+
+[paths]
+data = "data"                  # replays, manifest and dataset (never committed)
+runs = "runs"                  # checkpoints, logs and reports (never committed)
+
+[api]
+base = "https://ch.tetr.io/api/"
+seconds_between_requests = 1.2
+page_size = 100                # the API allows 1 to 100
+max_pages = 20
+
+[dataset]
+validation_fraction = 0.15     # of whole replays
+test_fraction = 0.15
+split_seed = 7
+min_label_coverage = 0.99      # share of real placements the move generator must contain
+allow_synthetic = false        # simulated games are for tests only
+
+[model]
+channels = 32
+hidden = 192
+dropout = 0.1
+
+[train]
+seed = 1
+epochs = 30
+patience = 4                   # stop after this many epochs without improvement
+batch_size = 64
+learning_rate = 0.001
+weight_decay = 0.01
+max_candidates = 16            # placements scored per hold choice while training (all are used in evaluation)
+
+[evaluate]
+bootstrap = 2000
+rollouts = 12                  # full games replayed per policy
+
+[bot]
+temperature = 0.0              # 0 uses the value calibrated on validation replays

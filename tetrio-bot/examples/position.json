@@ -1,0 +1,9 @@
+{
+  "board": ["X.........", "XX.XXXXXXX", "X..XXXXXXX"],
+  "current": "t",
+  "hold": "i",
+  "queue": ["o", "s", "z", "l", "j"],
+  "b2b": 1,
+  "combo": -1,
+  "incoming": 2
+}
