@@ -1816,5 +1816,9 @@ buildSettings();
 resize();
 requestAnimationFrame(frame);
   </script>
+  <script>
+    // Saves the site for offline use; see sw.js.
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => { /* works online only */ });
+  </script>
 </body>
 </html>
